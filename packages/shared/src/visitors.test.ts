@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { buildSampleTrip } from './sample'
 import { forVisitors, hideAddresses } from './stats'
-import type { Place, Trip } from './schema'
+import type { Trip } from './schema'
 
 const places = (t: Trip) => t.days.flatMap((d) => d.items.flatMap((i) => (i.type === 'place' ? [i.place] : [])))
 
 describe('addresses on the customer site', () => {
   const base = buildSampleTrip()
-  const [a, b] = places(base)
   const withAddresses = (hideFirst: boolean): Trip => {
     const t = structuredClone(base)
     const ps = places(t)
@@ -34,6 +33,5 @@ describe('addresses on the customer site', () => {
     const t = withAddresses(true)
     const out = forVisitors(t)
     expect(places(out)[0].address).toBeUndefined()
-    void a; void b; void ({} as Place)
   })
 })

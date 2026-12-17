@@ -6,9 +6,9 @@
   "main": "out/main/index.js",
   "description": "Trip Map Studio",
   "scripts": {
-    "dev": "node scripts/prepare-native.mjs --if-missing && electron-vite build && TMS_EDITOR_URL=http://127.0.0.1:5173 electron .",
+    "dev": "node scripts/prepare-native.mjs --if-missing && pnpm --filter @tms/viewer build && electron-vite build && TMS_EDITOR_URL=http://127.0.0.1:5173 electron .",
     "build": "electron-vite build",
-    "start": "node scripts/prepare-native.mjs --if-missing && electron-vite build && electron .",
+    "start": "node scripts/prepare-native.mjs --if-missing && pnpm --filter @tms/viewer build && electron-vite build && electron .",
     "dist": "pnpm --filter @tms/viewer build && pnpm --filter @tms/editor build && node scripts/require-seed.mjs && node scripts/prepare-native.mjs --if-missing && electron-vite build && electron-builder",
     "typecheck": "tsc -p . --noEmit",
     "prepare:native": "node scripts/prepare-native.mjs"

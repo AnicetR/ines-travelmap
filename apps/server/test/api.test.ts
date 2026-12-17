@@ -6,6 +6,7 @@ import { hc } from 'hono/client'
 import { buildSampleTrip, decryptJson, TripSchema } from '@tms/shared'
 import { createApp, openDb, type AppType } from '../src/index'
 import { exportTrip } from '../src/exporter'
+import { fossgisThrottle } from '../src/providers/throttle'
 
 let dir: string
 let app: ReturnType<typeof createApp>
@@ -63,10 +64,15 @@ describe('server api', () => {
     expect(r.distanceM).toBeGreaterThan(1000)
   })
 
-  it('falls back to a straight line when no routing key is set', async () => {
-    const r = await (await call('/api/route', { method: 'POST', body: JSON.stringify({ mode: 'car', points: [[139, 35], [139.1, 35.1]] }) })).json() as any
-    expect(r.source).toBe('straight')
-    expect(r.warning).toMatch(/key/i)
+  it('falls back to a straight line when the routers are unreachable', async () => {
+    const orig = globalThis.fetch
+    globalThis.fetch = (async () => { throw new Error('offline') }) as typeof fetch
+    fossgisThrottle.gapMs = 0
+    try {
+      const r = await (await call('/api/route', { method: 'POST', body: JSON.stringify({ mode: 'car', points: [[139, 35], [139.1, 35.1]] }) })).json() as any
+      expect(r.source).toBe('straight')
+      expect(r.warning).toMatch(/Could not route/)
+    } finally { globalThis.fetch = orig; fossgisThrottle.gapMs = 1500 }
   })
 
   it('routes a flight as a great circle without any key', async () => {

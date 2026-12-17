@@ -66,7 +66,7 @@ function setup() {
     zoom: 8,
     cooperativeGestures: false
   })
-  const anyRouted = trip.days.some((d) => d.items.some((i) => i.type === 'leg' && i.leg.path.source === 'routed'))
+  const anyRouted = trip.days.some((d) => d.items.some((i) => i.type === 'leg' && i.leg.path.provider === 'geoapify'))
   map.addControl(new maplibregl.AttributionControl({
     compact: true,
     customAttribution: ['<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>'].concat(anyRouted ? ['Routes powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a>'] : [])

@@ -11,14 +11,19 @@ export const plainSecretStore: SecretStore = {
   decrypt: (s) => (s.startsWith('plain:') ? Buffer.from(s.slice(6), 'base64').toString('utf8') : s)
 }
 
+const ProviderEnum = z.enum(['osrm', 'valhalla', 'geoapify', 'ors'])
+
 export const SettingsSchema = z.object({
   geoapifyKey: z.string().default(''),
   orsKey: z.string().default(''),
   overpassUrl: z.string().default('https://overpass-api.de/api/interpreter'),
   photonUrl: z.string().default('https://photon.komoot.io'),
-  routerForCar: z.enum(['geoapify', 'ors']).default('geoapify'),
-  routerForWalk: z.enum(['geoapify', 'ors']).default('geoapify'),
-  routerForHike: z.enum(['geoapify', 'ors']).default('ors')
+  osrmUrl: z.string().default('https://routing.openstreetmap.de'),
+  valhallaUrl: z.string().default('https://valhalla1.openstreetmap.de'),
+  // The free OSM routers are the default; Geoapify / openrouteservice are optional upgrades that need a key.
+  routerForCar: ProviderEnum.default('osrm'),
+  routerForWalk: ProviderEnum.default('valhalla'),
+  routerForHike: ProviderEnum.default('valhalla')
 })
 export type Settings = z.infer<typeof SettingsSchema>
 

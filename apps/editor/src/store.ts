@@ -231,11 +231,11 @@ export const useStudio = defineStore('studio', () => {
     routing.value++
     try {
       const r = await json<{
-        source: 'routed' | 'straight'; coords: Coord[]; distanceM: number; durationS?: number; ascentM?: number; descentM?: number; warning?: string
+        source: 'routed' | 'straight'; provider?: string; coords: Coord[]; distanceM: number; durationS?: number; ascentM?: number; descentM?: number; warning?: string
       }>(await api.api.route.$post({ json: { mode: leg.mode, points } }))
       const l = findLeg(id)
       if (!l) return
-      l.path = { source: r.source, coords: r.coords as Coord[], inputHash: hash }
+      l.path = { source: r.source, provider: r.provider, coords: r.coords as Coord[], inputHash: hash }
       l.distanceM = r.distanceM
       l.durationS = r.durationS
       l.ascentM = r.ascentM

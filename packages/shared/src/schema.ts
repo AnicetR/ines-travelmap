@@ -37,6 +37,8 @@ export const PlaceSchema = z.object({
 
 export const LegPathSchema = z.object({
   source: z.enum(['routed', 'gpx', 'drawn', 'straight']),
+  /** Which service produced a routed path (osrm, valhalla, geoapify, ors, overpass). */
+  provider: z.string().optional(),
   coords: z.array(CoordSchema),
   inputHash: z.string()
 })

@@ -5,10 +5,12 @@ import {
 import { getJson } from '../http'
 import { addElevation } from './elevation'
 import { routeTrain } from './train'
+import { osrmRoute, valhallaRoute } from './osm-routers'
 import type { Settings } from '../settings'
 
 export interface RouteResult {
   source: 'routed' | 'straight'
+  provider?: Provider
   coords: Coord[]
   distanceM: number
   durationS?: number
@@ -19,7 +21,7 @@ export interface RouteResult {
 
 export class RoutingError extends Error {}
 
-type Provider = 'geoapify' | 'ors'
+export type Provider = 'osrm' | 'valhalla' | 'geoapify' | 'ors' | 'overpass'
 
 const GEOAPIFY_MODE: Partial<Record<LegMode, string>> = { car: 'drive', taxi: 'drive', bus: 'bus', walk: 'walk', hike: 'hike' }
 const ORS_PROFILE: Partial<Record<LegMode, string>> = { car: 'driving-car', taxi: 'driving-car', bus: 'driving-car', walk: 'foot-walking', hike: 'foot-hiking' }
@@ -63,19 +65,32 @@ function pick(mode: LegMode, s: Settings): Provider {
   return s.routerForCar
 }
 
+const ROAD: LegMode[] = ['car', 'taxi', 'bus']
+const FOOT: LegMode[] = ['walk', 'hike']
+
+/** Free providers that can route this mode, with the key-needing ones last. */
+function supports(p: Provider, mode: LegMode): boolean {
+  if (p === 'osrm' || p === 'valhalla' || p === 'geoapify' || p === 'ors') return ROAD.includes(mode) || FOOT.includes(mode)
+  return false
+}
+
 async function viaProvider(mode: LegMode, points: LngLat[], s: Settings): Promise<RouteResult> {
-  const order: Provider[] = [pick(mode, s), pick(mode, s) === 'geoapify' ? 'ors' : 'geoapify']
+  const preferred = pick(mode, s)
+  const order = [...new Set<Provider>([preferred, 'osrm', 'valhalla', 'geoapify', 'ors'])].filter((p) => supports(p, mode))
   const errors: string[] = []
   for (const p of order) {
-    const key = p === 'geoapify' ? s.geoapifyKey : s.orsKey
-    if (!key) { errors.push(`no ${p === 'geoapify' ? 'Geoapify' : 'openrouteservice'} key`); continue }
     try {
-      return p === 'geoapify' ? await geoapify(key, mode, points) : await ors(key, mode, points)
+      let raw: { coords: Coord[]; distanceM: number; durationS?: number }
+      if (p === 'osrm') raw = await osrmRoute(s.osrmUrl, ROAD.includes(mode) ? 'car' : 'foot', points)
+      else if (p === 'valhalla') raw = await valhallaRoute(s.valhallaUrl, ROAD.includes(mode) ? 'auto' : 'pedestrian', points, { hike: mode === 'hike' })
+      else if (p === 'geoapify') { if (!s.geoapifyKey) continue; raw = await geoapify(s.geoapifyKey, mode, points) }
+      else { if (!s.orsKey) continue; raw = await ors(s.orsKey, mode, points) }
+      return { source: 'routed', provider: p, ...raw }
     } catch (e) {
       errors.push(`${p}: ${(e as Error).message}`)
     }
   }
-  throw new RoutingError(errors.join('; '))
+  throw new RoutingError(errors.join('; ') || 'no routing provider available')
 }
 
 export function straight(mode: LegMode, points: LngLat[], warning?: string): RouteResult {
@@ -99,7 +114,7 @@ export async function routeLeg(
     if (mode === 'train') {
       if (!deps.overpass) throw new RoutingError('Overpass not available')
       const t = await routeTrain(points, deps.overpass)
-      res = { source: 'routed', coords: t.coords, distanceM: t.distanceM }
+      res = { source: 'routed', provider: 'overpass', coords: t.coords, distanceM: t.distanceM }
     } else {
       res = await viaProvider(mode, points, settings)
     }

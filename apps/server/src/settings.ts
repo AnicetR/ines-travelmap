@@ -26,13 +26,15 @@ export const SettingsSchema = z.object({
   routerForHike: ProviderEnum.default('valhalla'),
   // Publishing to Cloudflare Pages. The account id is optional: it is looked up from the token when empty.
   cloudflareToken: z.string().default(''),
-  cloudflareAccountId: z.string().default('')
+  cloudflareAccountId: z.string().default(''),
+  // only for the legacy Global API Key, which Cloudflare accepts as key + account email
+  cloudflareEmail: z.string().default('')
 })
 export type Settings = z.infer<typeof SettingsSchema>
 
 export const SECRET_KEYS = ['geoapifyKey', 'orsKey', 'cloudflareToken'] as const
 /** Tied to one person's accounts, so never copied into a seed (and so never bundled into the app). */
-const PRIVATE_KEYS = [...SECRET_KEYS, 'cloudflareAccountId'] as const
+const PRIVATE_KEYS = [...SECRET_KEYS, 'cloudflareAccountId', 'cloudflareEmail'] as const
 /** Settings that are safe to copy between installs (everything except API keys and account ids). */
 export const PORTABLE_SETTING_KEYS = Object.keys(SettingsSchema.shape).filter((k) => !(PRIVATE_KEYS as readonly string[]).includes(k)) as (keyof Settings)[]
 /** The same list as a zod mask, for parsing a seed. */

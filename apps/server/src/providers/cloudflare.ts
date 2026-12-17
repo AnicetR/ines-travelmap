@@ -17,14 +17,26 @@ const PRODUCTION_BRANCH = 'main'
 
 export type Fetch = typeof fetch
 
+/** An API token goes in a Bearer header; the legacy Global API Key (37 hex characters) needs the account email too. */
+export type Auth = string | { email: string; key: string }
+export const looksLikeGlobalKey = (s: string) => /^[0-9a-f]{37}$/i.test(s.trim())
+
+/** What to send for the saved secret: a Global API Key needs the email, a token never does. */
+export function authFor(secret: string, email = ''): Auth {
+  const key = secret.trim()
+  if (!looksLikeGlobalKey(key)) return key
+  if (!email.trim()) throw new CloudflareError('That looks like the Global API Key, which Cloudflare only accepts together with your account email. Enter the email in Settings, or create an API token instead (My Profile → API Tokens).')
+  return { email: email.trim(), key }
+}
+
 export class CloudflareError extends Error {
   constructor(message: string, readonly status?: number) { super(message) }
 }
 
 interface Envelope<T> { success: boolean; errors?: { code?: number; message: string }[]; result: T }
 
-async function call<T>(f: Fetch, token: string, path: string, init: { method?: string; json?: unknown; form?: FormData } = {}): Promise<T> {
-  const headers: Record<string, string> = { Authorization: `Bearer ${token}` }
+async function call<T>(f: Fetch, auth: Auth, path: string, init: { method?: string; json?: unknown; form?: FormData } = {}): Promise<T> {
+  const headers: Record<string, string> = typeof auth === 'string' ? { Authorization: `Bearer ${auth}` } : { 'X-Auth-Email': auth.email, 'X-Auth-Key': auth.key }
   let body: BodyInit | undefined
   if (init.json !== undefined) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(init.json) }
   if (init.form) body = init.form
@@ -34,7 +46,8 @@ async function call<T>(f: Fetch, token: string, path: string, init: { method?: s
   try { env = JSON.parse(text) } catch { /* not JSON */ }
   if (!res.ok || !env?.success) {
     const detail = env?.errors?.map((e) => e.message).join('; ') || text.slice(0, 200) || res.statusText
-    const hint = res.status === 401 || res.status === 403 ? ' (check the API token and its permissions in Settings)' : ''
+    const hint = res.status === 401 || res.status === 403 ? ' (check the API token and its permissions in Settings)'
+      : res.status === 400 && /authorization|header/i.test(detail) ? ' (the token is not in a form Cloudflare accepts: paste an API token, not a certificate or another service\'s key)' : ''
     throw new CloudflareError(`Cloudflare ${res.status}: ${detail}${hint}`, res.status)
   }
   return env.result
@@ -44,12 +57,12 @@ async function call<T>(f: Fetch, token: string, path: string, init: { method?: s
 
 export interface Zone { id: string; name: string }
 
-export async function listAccounts(f: Fetch, token: string): Promise<{ id: string; name: string }[]> {
+export async function listAccounts(f: Fetch, token: Auth): Promise<{ id: string; name: string }[]> {
   return call(f, token, '/accounts?per_page=50')
 }
 
 /** Active zones (domains) the token can see, optionally limited to one account. */
-export async function listZones(f: Fetch, token: string, accountId?: string): Promise<Zone[]> {
+export async function listZones(f: Fetch, token: Auth, accountId?: string): Promise<Zone[]> {
   const out: Zone[] = []
   for (let page = 1; page <= 20; page++) {
     const q = new URLSearchParams({ status: 'active', per_page: '50', page: String(page) })
@@ -65,7 +78,7 @@ export async function listZones(f: Fetch, token: string, accountId?: string): Pr
 
 export interface Project { name: string; subdomain: string }
 
-export async function ensureProject(f: Fetch, token: string, accountId: string, name: string): Promise<Project> {
+export async function ensureProject(f: Fetch, token: Auth, accountId: string, name: string): Promise<Project> {
   const base = `/accounts/${accountId}/pages/projects`
   try {
     return await call<Project>(f, token, `${base}/${name}`)
@@ -99,7 +112,7 @@ export function assetHash(bytes: Uint8Array, path: string): string {
 export interface DeployResult { id: string; url: string; files: number; uploaded: number }
 
 /** `files` keys are site paths without a leading slash ("index.html", "photos/abc.webp"). */
-export async function deploy(f: Fetch, token: string, accountId: string, project: string, files: Map<string, Uint8Array>): Promise<DeployResult> {
+export async function deploy(f: Fetch, token: Auth, accountId: string, project: string, files: Map<string, Uint8Array>): Promise<DeployResult> {
   const entries = [...files].filter(([p]) => !p.endsWith('.DS_Store')).map(([path, bytes]) => {
     if (bytes.byteLength > MAX_ASSET_SIZE) throw new CloudflareError(`${path} is larger than 25 MiB, the limit for a file on Cloudflare Pages.`)
     return { path, bytes, hash: assetHash(bytes, path) }
@@ -162,7 +175,7 @@ export interface DomainState { name: string; status: string; error?: string }
 const domainState = (d: { name: string; status: string; validation_data?: { error_message?: string }; verification_data?: { error_message?: string } }): DomainState =>
   ({ name: d.name, status: d.status, error: d.validation_data?.error_message || d.verification_data?.error_message || undefined })
 
-export async function getDomain(f: Fetch, token: string, accountId: string, project: string, hostname: string): Promise<DomainState | undefined> {
+export async function getDomain(f: Fetch, token: Auth, accountId: string, project: string, hostname: string): Promise<DomainState | undefined> {
   try {
     return domainState(await call(f, token, `/accounts/${accountId}/pages/projects/${project}/domains/${hostname}`))
   } catch (e) {
@@ -171,7 +184,7 @@ export async function getDomain(f: Fetch, token: string, accountId: string, proj
   }
 }
 
-export async function ensureDomain(f: Fetch, token: string, accountId: string, project: string, hostname: string): Promise<DomainState> {
+export async function ensureDomain(f: Fetch, token: Auth, accountId: string, project: string, hostname: string): Promise<DomainState> {
   const existing = await getDomain(f, token, accountId, project, hostname)
   if (existing) return existing
   return domainState(await call(f, token, `/accounts/${accountId}/pages/projects/${project}/domains`, { method: 'POST', json: { name: hostname } }))
@@ -181,7 +194,7 @@ export async function ensureDomain(f: Fetch, token: string, accountId: string, p
  * Points `hostname` at the Pages project. Never overwrites: a record that already exists and points
  * somewhere else is an error the user has to resolve.
  */
-export async function ensureCname(f: Fetch, token: string, zoneId: string, hostname: string, target: string): Promise<'created' | 'exists'> {
+export async function ensureCname(f: Fetch, token: Auth, zoneId: string, hostname: string, target: string): Promise<'created' | 'exists'> {
   const found = await call<{ id: string; type: string; content: string }[]>(f, token, `/zones/${zoneId}/dns_records?${new URLSearchParams({ name: hostname })}`)
   if (found.length) {
     const r = found[0]

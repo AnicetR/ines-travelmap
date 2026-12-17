@@ -30,7 +30,9 @@ function fakeCloudflare(opts: { dns?: { type: string; content: string }[]; store
   const f = (async (url: string, init: RequestInit = {}) => {
     const path = url.replace('https://api.cloudflare.com/client/v4', '')
     const method = init.method ?? 'GET'
-    const auth = (init.headers as Record<string, string>).Authorization
+    const h = init.headers as Record<string, string>
+    // a Global API Key is sent as key + email, like Cloudflare expects
+    const auth = h['X-Auth-Key'] === 'a'.repeat(37) && h['X-Auth-Email'] === 'me@example.com' ? 'Bearer tok' : h.Authorization
     const body = typeof init.body === 'string' ? JSON.parse(init.body) : init.body
     calls.push({ method, path, body })
     let m: RegExpMatchArray | null
@@ -125,6 +127,28 @@ describe('publish to Cloudflare Pages', () => {
       viewerDist: join(dir, 'viewer'), photosDir: join(dir, 'photos'), outDir: join(dir, 'out')
     })).rejects.toThrow(/not an active domain/)
     expect(cf.calls.some((c) => c.method === 'POST')).toBe(false)
+  })
+
+  it('accepts a Global API Key with the account email, and asks for the email when it is missing', async () => {
+    const cf = fakeCloudflare()
+    const key = 'a'.repeat(37)
+    const r = await publishTrip({
+      db: openDb(join(dir, 'data-g')), trip, settings: SettingsSchema.parse({ cloudflareToken: key, cloudflareEmail: 'me@example.com' }), input, fetch: cf.f,
+      viewerDist: join(dir, 'viewer'), photosDir: join(dir, 'photos'), outDir: join(dir, 'out'), iterations: 1000
+    })
+    expect(r.url).toBe('https://kyoto.example.com')
+    await expect(publishTrip({
+      db: openDb(join(dir, 'data-h')), trip, settings: SettingsSchema.parse({ cloudflareToken: key }), input, fetch: cf.f,
+      viewerDist: join(dir, 'viewer'), photosDir: join(dir, 'photos'), outDir: join(dir, 'out')
+    })).rejects.toThrow(/Global API Key.*email/)
+  })
+
+  it('names the step that failed', async () => {
+    const cf = fakeCloudflare()
+    await expect(publishTrip({
+      db: openDb(join(dir, 'data-i')), trip, settings: SettingsSchema.parse({ cloudflareToken: 'wrong' }), input, fetch: cf.f,
+      viewerDist: join(dir, 'viewer'), photosDir: join(dir, 'photos'), outDir: join(dir, 'out')
+    })).rejects.toThrow(/Finding your Cloudflare account failed\. Cloudflare 403/)
   })
 
   it('explains a missing token', async () => {

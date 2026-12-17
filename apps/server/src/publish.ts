@@ -4,8 +4,8 @@ import { z } from 'zod'
 import type { Trip } from '@tms/shared'
 import { settingGet, settingSet, type Db } from './db'
 import {
-  CloudflareError, deploy, ensureCname, ensureDomain, ensureProject, getDomain, listAccounts, listZones, projectNameFor,
-  type DomainState, type Fetch, type Zone
+  CloudflareError, authFor, deploy, ensureCname, ensureDomain, ensureProject, getDomain, listAccounts, listZones, projectNameFor,
+  type Auth, type DomainState, type Fetch, type Zone
 } from './providers/cloudflare'
 import { exportTrip } from './exporter'
 import type { Settings } from './settings'
@@ -27,9 +27,9 @@ export function getPublishRecord(db: Db, tripId: string): PublishRecord | undefi
   try { return JSON.parse(raw) as PublishRecord } catch { return undefined }
 }
 
-function requireToken(s: Settings): string {
+function requireToken(s: Settings): Auth {
   if (!s.cloudflareToken) throw new CloudflareError('Add a Cloudflare API token in Settings first.')
-  return s.cloudflareToken
+  return authFor(s.cloudflareToken, s.cloudflareEmail)
 }
 
 /** The configured account id, or the only account the token can see. */
@@ -81,18 +81,25 @@ export async function publishTrip(
   const token = requireToken(o.settings)
   const { zoneId, domain, subdomain } = o.input
   const hostname = `${subdomain}.${domain}`
-  const accountId = await accountOf(f, o.settings)
+  /** Says which step failed, so "Cloudflare 403" is not a guessing game. */
+  const step = async <T>(what: string, run: () => Promise<T>): Promise<T> => {
+    try { return await run() } catch (e) {
+      if (e instanceof CloudflareError) throw new CloudflareError(`${what} failed. ${e.message}`, e.status)
+      throw e
+    }
+  }
+  const accountId = await step('Finding your Cloudflare account', () => accountOf(f, o.settings))
 
   // the zone must exist in this account: the editor offers only those, this stops a stale or forged id
-  const zones = await listZones(f, token, accountId)
+  const zones = await step('Listing your domains', () => listZones(f, token, accountId))
   const zone = zones.find((z) => z.id === zoneId)
   if (!zone || zone.name !== domain) throw new CloudflareError(`${domain} is not an active domain on this Cloudflare account.`)
 
   const exported = await exportTrip({ trip: o.trip, viewerDist: o.viewerDist, photosDir: o.photosDir, outDir: o.outDir, zip: false, iterations: o.iterations })
-  const project = await ensureProject(f, token, accountId, projectNameFor(hostname))
-  const d = await deploy(f, token, accountId, project.name, readFolder(exported.folder))
-  const state = await ensureDomain(f, token, accountId, project.name, hostname)
-  const dns = await ensureCname(f, token, zoneId, hostname, project.subdomain)
+  const project = await step('Creating the Pages project', () => ensureProject(f, token, accountId, projectNameFor(hostname)))
+  const d = await step('Uploading the site', () => deploy(f, token, accountId, project.name, readFolder(exported.folder)))
+  const state = await step('Adding the domain to the project', () => ensureDomain(f, token, accountId, project.name, hostname))
+  const dns = await step('Creating the DNS record', () => ensureCname(f, token, zoneId, hostname, project.subdomain))
 
   const url = `https://${hostname}`
   const record: PublishRecord = { ...o.input, url, project: project.name, publishedAt: new Date().toISOString() }

@@ -8,7 +8,7 @@ const s = useStudio()
 const form = reactive({
   geoapifyKey: '', orsKey: '', overpassUrl: '', photonUrl: '', osrmUrl: '', valhallaUrl: '',
   routerForCar: 'osrm', routerForWalk: 'valhalla', routerForHike: 'valhalla',
-  cloudflareToken: '', cloudflareAccountId: ''
+  cloudflareToken: '', cloudflareAccountId: '', cloudflareEmail: ''
 })
 const has = reactive({ geoapify: false, ors: false, cloudflare: false })
 const busy = ref(false)
@@ -16,7 +16,7 @@ const routers: [string, string][] = [['osrm', 'OSRM (free)'], ['valhalla', 'Valh
 
 onMounted(async () => {
   const r = await json<any>(await api.api.settings.$get())
-  Object.assign(form, { overpassUrl: r.overpassUrl, photonUrl: r.photonUrl, osrmUrl: r.osrmUrl, valhallaUrl: r.valhallaUrl, routerForCar: r.routerForCar, routerForWalk: r.routerForWalk, routerForHike: r.routerForHike, cloudflareAccountId: r.cloudflareAccountId })
+  Object.assign(form, { overpassUrl: r.overpassUrl, photonUrl: r.photonUrl, osrmUrl: r.osrmUrl, valhallaUrl: r.valhallaUrl, routerForCar: r.routerForCar, routerForWalk: r.routerForWalk, routerForHike: r.routerForHike, cloudflareAccountId: r.cloudflareAccountId, cloudflareEmail: r.cloudflareEmail })
   has.geoapify = r.hasGeoapifyKey
   has.ors = r.hasOrsKey
   has.cloudflare = r.hasCloudflareToken
@@ -55,6 +55,9 @@ async function save(close: () => void) {
       <p class="hint">Lets Export upload a trip to a subdomain of one of your Cloudflare domains. Create an API token with <b>Account · Cloudflare Pages · Edit</b>, <b>Zone · DNS · Edit</b> and <b>Zone · Zone · Read</b>.</p>
       <label>Cloudflare API token <small v-if="has.cloudflare" class="ok">saved</small>
         <input v-model="form.cloudflareToken" type="password" autocomplete="off" placeholder="Paste the token once; it is stored encrypted" />
+      </label>
+      <label>Cloudflare account email <small>(only if you paste a Global API Key instead of a token)</small>
+        <input v-model="form.cloudflareEmail" type="email" autocomplete="off" />
       </label>
       <label>Cloudflare account id <small>(optional, found from the token when empty)</small>
         <input v-model="form.cloudflareAccountId" autocomplete="off" />

@@ -1,0 +1,121 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { hc } from 'hono/client'
+import { buildSampleTrip, decryptJson, TripSchema } from '@tms/shared'
+import { createApp, openDb, type AppType } from '../src/index'
+import { exportTrip } from '../src/exporter'
+
+let dir: string
+let app: ReturnType<typeof createApp>
+const H = { 'x-tms-token': 't' }
+
+beforeAll(() => {
+  dir = mkdtempSync(join(tmpdir(), 'tms-'))
+  const viewer = join(dir, 'viewer')
+  mkdirSync(join(viewer, 'assets'), { recursive: true })
+  writeFileSync(join(viewer, 'index.html'), '<title>Trip</title>')
+  writeFileSync(join(viewer, 'trip.json'), '{"sample":true}')
+  app = createApp({
+    db: openDb(join(dir, 'data')), dataDir: join(dir, 'data'), token: 't',
+    secrets: { encrypt: (s) => s, decrypt: (s) => s }, viewerDist: viewer
+  })
+})
+afterAll(() => rmSync(dir, { recursive: true, force: true }))
+
+const call = (path: string, init: RequestInit = {}) => app.request(path, { ...init, headers: { ...H, 'content-type': 'application/json', ...(init.headers ?? {}) } })
+
+describe('server api', () => {
+  it('requires the token', async () => {
+    expect((await app.request('/api/trips')).status).toBe(401)
+    expect((await call('/api/trips')).status).toBe(200)
+  })
+
+  it('creates, saves, lists, duplicates and deletes trips', async () => {
+    const created = await (await call('/api/trips', { method: 'POST', body: JSON.stringify({ title: 'Test Trip' }) })).json() as any
+    expect(created.slug).toBe('test-trip')
+    const sample = { ...buildSampleTrip(), id: created.id }
+    expect((await call(`/api/trips/${created.id}`, { method: 'PUT', body: JSON.stringify(sample) })).status).toBe(200)
+
+    const list = await (await call('/api/trips')).json() as any[]
+    expect(list[0].dayCount).toBe(3)
+
+    const copy = await (await call(`/api/trips/${created.id}/duplicate`, { method: 'POST' })).json() as any
+    expect(copy.id).not.toBe(created.id)
+    const orig = TripSchema.parse(sample)
+    const origPlaceId = (orig.days[0].items[0] as any).place.id
+    expect(JSON.stringify(copy)).not.toContain(origPlaceId)
+
+    expect((await call(`/api/trips/${copy.id}`, { method: 'DELETE' })).status).toBe(200)
+    expect((await call(`/api/trips/${copy.id}`)).status).toBe(404)
+  })
+
+  it('rejects an invalid trip', async () => {
+    const r = await call('/api/trips/x', { method: 'PUT', body: JSON.stringify({ id: 'x' }) })
+    expect(r.status).toBe(400)
+  })
+
+  it('imports GPX and returns stats', async () => {
+    const xml = '<gpx><trk><trkseg><trkpt lat="35.50" lon="138.80"><ele>900</ele></trkpt><trkpt lat="35.51" lon="138.80"><ele>1100</ele></trkpt></trkseg></trk></gpx>'
+    const r = await (await call('/api/gpx', { method: 'POST', body: JSON.stringify({ xml }) })).json() as any
+    expect(r.ascentM).toBe(200)
+    expect(r.distanceM).toBeGreaterThan(1000)
+  })
+
+  it('falls back to a straight line when no routing key is set', async () => {
+    const r = await (await call('/api/route', { method: 'POST', body: JSON.stringify({ mode: 'car', points: [[139, 35], [139.1, 35.1]] }) })).json() as any
+    expect(r.source).toBe('straight')
+    expect(r.warning).toMatch(/key/i)
+  })
+
+  it('routes a flight as a great circle without any key', async () => {
+    const r = await (await call('/api/route', { method: 'POST', body: JSON.stringify({ mode: 'flight', points: [[139.78, 35.55], [135.25, 34.43]] }) })).json() as any
+    expect(r.coords.length).toBeGreaterThan(10)
+  })
+
+  it('never returns stored API keys', async () => {
+    await call('/api/settings', { method: 'PUT', body: JSON.stringify({ geoapifyKey: 'abc123' }) })
+    const s = await (await call('/api/settings')).json() as any
+    expect(s.hasGeoapifyKey).toBe(true)
+    expect(JSON.stringify(s)).not.toContain('abc123')
+  })
+
+  it('serves the preview with the current trip and no password leak', async () => {
+    const list = await (await call('/api/trips')).json() as any[]
+    const id = list[0].id
+    const withPw = { ...buildSampleTrip(), id, password: 'hunter2' }
+    await call(`/api/trips/${id}`, { method: 'PUT', body: JSON.stringify(withPw) })
+    const r = await call(`/preview/${id}/trip.json`)
+    const body = await r.text()
+    expect(body).toContain('100 Views')
+    expect(body).not.toContain('hunter2')
+    expect(typeof hc<AppType>).toBe('function')
+  })
+})
+
+describe('export', () => {
+  const base = () => ({ viewerDist: join(dir, 'viewer'), photosDir: join(dir, 'data', 'photos'), outDir: join(dir, 'out') })
+
+  it('writes a plain trip.json and no sample data leak', async () => {
+    const trip = { ...buildSampleTrip(), slug: 'plain' }
+    const r = await exportTrip({ ...base(), trip, zip: true })
+    expect(r.encrypted).toBe(false)
+    expect(JSON.parse(readFileSync(join(r.folder, 'trip.json'), 'utf8')).title).toBe('100 Views of Mount Fuji')
+    expect(existsSync(r.zipPath!)).toBe(true)
+  })
+
+  it('encrypts when a password is set and removes plain trip.json', async () => {
+    const trip = { ...buildSampleTrip(), slug: 'locked', password: 'amber-maple-river-cedar' }
+    const r = await exportTrip({ ...base(), trip, iterations: 1000 })
+    expect(r.encrypted).toBe(true)
+    expect(existsSync(join(r.folder, 'trip.json'))).toBe(false)
+    const raw = readFileSync(join(r.folder, 'trip.enc'), 'utf8')
+    expect(raw).not.toContain('Fuji')
+    expect(raw).not.toContain('amber-maple')
+    const json = await decryptJson(JSON.parse(raw), 'amber-maple-river-cedar')
+    const out = JSON.parse(json)
+    expect(out.title).toBe('100 Views of Mount Fuji')
+    expect(out.password).toBeUndefined()
+  })
+})

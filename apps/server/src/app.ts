@@ -1,0 +1,232 @@
+import { Hono } from 'hono'
+import { cors } from 'hono/cors'
+import { getCookie, setCookie } from 'hono/cookie'
+import { zValidator } from '@hono/zod-validator'
+import { z } from 'zod'
+import { nanoid } from 'nanoid'
+import sharp from 'sharp'
+import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
+import { extname, join, normalize } from 'node:path'
+import {
+  LegModeSchema, LngLatSchema, TripSchema, parseGpx, ascentDescent, hikeDurationS, pathDistance,
+  type Trip
+} from '@tms/shared'
+import { cacheGet, cacheSet, deleteTrip, getTrip, listTrips, saveTrip, type Db } from './db'
+import { SettingsSchema, loadSettings, publicSettings, saveSettings, type SecretStore } from './settings'
+import { searchPlaces } from './providers/photon'
+import { NEARBY_CATEGORIES, nearby, type NearbyCategory } from './providers/nearby'
+import { routeLeg } from './providers/router'
+import { overpass } from './providers/overpass'
+import { exportTrip } from './exporter'
+
+export interface AppContext {
+  db: Db
+  dataDir: string
+  token: string
+  secrets: SecretStore
+  viewerDist: string
+  editorDist?: string
+  /** Allowed browser origins for the editor (dev server). */
+  corsOrigins?: string[]
+}
+
+const MIME: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml',
+  '.woff': 'font/woff', '.woff2': 'font/woff2', '.map': 'application/json'
+}
+
+function serveFile(root: string, rel: string): Response | undefined {
+  const full = normalize(join(root, rel))
+  if (!full.startsWith(normalize(root)) || !existsSync(full) || !statSync(full).isFile()) return undefined
+  return new Response(readFileSync(full), { headers: { 'Content-Type': MIME[extname(full)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache' } })
+}
+
+const categoryKeys = Object.keys(NEARBY_CATEGORIES) as [NearbyCategory, ...NearbyCategory[]]
+
+export function createApp(ctx: AppContext) {
+  const photosDir = join(ctx.dataDir, 'photos')
+  const exportsDir = join(ctx.dataDir, 'exports')
+  mkdirSync(photosDir, { recursive: true })
+  mkdirSync(exportsDir, { recursive: true })
+  const settings = () => loadSettings(ctx.db, ctx.secrets)
+
+  const cachedOverpass = async (q: string) => {
+    const url = settings().overpassUrl
+    const key = 'op:' + q
+    const hit = cacheGet(ctx.db, key)
+    if (hit) return hit as any
+    const res = await overpass(url, q)
+    cacheSet(ctx.db, key, res)
+    return res
+  }
+
+  const authed = new Hono()
+    .use('*', async (c, next) => {
+      const t = c.req.header('x-tms-token') ?? c.req.query('token') ?? getCookie(c, 'tms')
+      if (t !== ctx.token) return c.json({ error: 'unauthorized' }, 401)
+      if (c.req.query('token')) setCookie(c, 'tms', ctx.token, { sameSite: 'Strict', path: '/', httpOnly: true })
+      await next()
+    })
+
+    // ---------- trips ----------
+    .get('/api/trips', (c) => c.json(listTrips(ctx.db)))
+    .post('/api/trips', zValidator('json', z.object({ title: z.string().min(1) })), (c) => {
+      const { title } = c.req.valid('json')
+      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'trip'
+      const trip: Trip = { id: nanoid(10), slug, title, intro: '', days: [], updatedAt: new Date().toISOString() }
+      return c.json(saveTrip(ctx.db, trip))
+    })
+    .get('/api/trips/:id', (c) => {
+      const t = getTrip(ctx.db, c.req.param('id'))
+      return t ? c.json(t) : c.json({ error: 'not found' }, 404)
+    })
+    .put('/api/trips/:id', zValidator('json', TripSchema), (c) => {
+      const t = c.req.valid('json')
+      if (t.id !== c.req.param('id')) return c.json({ error: 'id mismatch' }, 400)
+      return c.json({ ok: true as const, updatedAt: saveTrip(ctx.db, t).updatedAt })
+    })
+    .delete('/api/trips/:id', (c) => {
+      deleteTrip(ctx.db, c.req.param('id'))
+      return c.json({ ok: true as const })
+    })
+    .post('/api/trips/:id/duplicate', (c) => {
+      const t = getTrip(ctx.db, c.req.param('id'))
+      if (!t) return c.json({ error: 'not found' }, 404)
+      // fresh ids everywhere so the copy is fully independent
+      const copy: Trip = JSON.parse(JSON.stringify(t))
+      const remap = new Map<string, string>()
+      const nid = (old: string) => { if (!remap.has(old)) remap.set(old, nanoid(10)); return remap.get(old)! }
+      copy.id = nanoid(10)
+      copy.title = `${t.title} (copy)`
+      copy.slug = `${t.slug}-copy`
+      for (const d of copy.days) {
+        d.id = nid(d.id)
+        for (const it of d.items) {
+          if (it.type === 'place') it.place.id = nid(it.place.id)
+          else { it.leg.id = nid(it.leg.id); it.leg.fromPlaceId = nid(it.leg.fromPlaceId); it.leg.toPlaceId = nid(it.leg.toPlaceId) }
+        }
+      }
+      return c.json(saveTrip(ctx.db, copy))
+    })
+
+    // ---------- photos ----------
+    .post('/api/photos', async (c) => {
+      const body = await c.req.parseBody()
+      const file = body['file']
+      if (!(file instanceof File)) return c.json({ error: 'no file' }, 400)
+      const id = nanoid(16)
+      await sharp(Buffer.from(await file.arrayBuffer()))
+        .rotate()
+        .resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true })
+        .webp({ quality: 80 })
+        .toFile(join(photosDir, `${id}.webp`))
+      return c.json({ id })
+    })
+    .get('/photos/:file', (c) => {
+      const f = c.req.param('file')
+      if (!/^[\w-]+\.webp$/.test(f)) return c.notFound()
+      return serveFile(photosDir, f) ?? c.notFound()
+    })
+
+    // ---------- places ----------
+    .get('/api/search', zValidator('query', z.object({ q: z.string().min(2), lng: z.coerce.number().optional(), lat: z.coerce.number().optional() })), async (c) => {
+      const { q, lng, lat } = c.req.valid('query')
+      try {
+        return c.json({ results: await searchPlaces(settings().photonUrl, q, lng !== undefined && lat !== undefined ? [lng, lat] : undefined) })
+      } catch (e) {
+        return c.json({ results: [], error: (e as Error).message })
+      }
+    })
+    .get('/api/nearby', zValidator('query', z.object({
+      lng: z.coerce.number(), lat: z.coerce.number(), radius: z.coerce.number().min(100).max(20000).default(2000),
+      categories: z.string().default('lodging,food,viewpoint')
+    })), async (c) => {
+      const q = c.req.valid('query')
+      const cats = q.categories.split(',').filter((k): k is NearbyCategory => k in NEARBY_CATEGORIES)
+      if (!cats.length) return c.json({ results: [] })
+      try {
+        const key = `nearby:${q.lng.toFixed(3)},${q.lat.toFixed(3)}:${q.radius}:${cats.sort().join('+')}`
+        const hit = cacheGet(ctx.db, key)
+        if (hit) return c.json({ results: hit as Awaited<ReturnType<typeof nearby>> })
+        const results = await nearby(settings().overpassUrl, [q.lng, q.lat], q.radius, cats)
+        cacheSet(ctx.db, key, results)
+        return c.json({ results })
+      } catch (e) {
+        return c.json({ results: [] as Awaited<ReturnType<typeof nearby>>, error: (e as Error).message })
+      }
+    })
+    .get('/api/nearby/categories', (c) =>
+      c.json(categoryKeys.map((k) => ({ key: k, label: NEARBY_CATEGORIES[k].label, kind: NEARBY_CATEGORIES[k].kind }))))
+
+    // ---------- routing ----------
+    .post('/api/route', zValidator('json', z.object({ mode: LegModeSchema, points: z.array(LngLatSchema).min(2) })), async (c) => {
+      const { mode, points } = c.req.valid('json')
+      return c.json(await routeLeg(mode, points, settings(), { overpass: cachedOverpass }))
+    })
+    .post('/api/gpx', zValidator('json', z.object({ xml: z.string() })), (c) => {
+      const coords = parseGpx(c.req.valid('json').xml)
+      if (coords.length < 2) return c.json({ error: 'No track points found in that GPX file.' }, 400)
+      const { ascent, descent } = ascentDescent(coords)
+      const distanceM = pathDistance(coords)
+      return c.json({
+        coords, distanceM, ascentM: ascent, descentM: descent, durationS: hikeDurationS(distanceM, ascent, descent)
+      })
+    })
+
+    // ---------- settings ----------
+    .get('/api/settings', (c) => c.json(publicSettings(settings())))
+    .put('/api/settings', zValidator('json', SettingsSchema.partial()), (c) => {
+      const patch = { ...c.req.valid('json') }
+      // empty key strings from the form mean "keep"
+      if (!patch.geoapifyKey) delete patch.geoapifyKey
+      if (!patch.orsKey) delete patch.orsKey
+      saveSettings(ctx.db, ctx.secrets, patch)
+      return c.json(publicSettings(settings()))
+    })
+
+    // ---------- export ----------
+    .post('/api/trips/:id/export', zValidator('json', z.object({ zip: z.boolean().default(true) }).default({})), async (c) => {
+      const trip = getTrip(ctx.db, c.req.param('id'))
+      if (!trip) return c.json({ error: 'not found' }, 404)
+      try {
+        const r = await exportTrip({ trip, viewerDist: ctx.viewerDist, photosDir, outDir: exportsDir, zip: c.req.valid('json').zip })
+        return c.json({ ok: true as const, ...r })
+      } catch (e) {
+        return c.json({ ok: false as const, error: (e as Error).message }, 500)
+      }
+    })
+
+    // ---------- preview: the real viewer with the current trip ----------
+    .get('/preview/:id/*', (c) => {
+      const id = c.req.param('id')
+      const rel = c.req.path.replace(`/preview/${id}`, '').replace(/^\//, '') || 'index.html'
+      if (rel === 'trip.json') {
+        const t = getTrip(ctx.db, id)
+        if (!t) return c.notFound()
+        const { password: _pw, ...rest } = t
+        return c.json(rest)
+      }
+      if (rel === 'trip.enc') return c.notFound()
+      if (rel.startsWith('photos/')) return serveFile(photosDir, rel.slice(7)) ?? c.notFound()
+      return serveFile(ctx.viewerDist, rel) ?? c.notFound()
+    })
+
+  const app = new Hono()
+  app.use('*', cors({
+    origin: (o) => (ctx.corsOrigins ?? []).includes(o) || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(o) ? o : '',
+    allowHeaders: ['x-tms-token', 'content-type']
+  }))
+  app.get('/health', (c) => c.json({ ok: true }))
+  const routes = app.route('/', authed)
+  // built editor (production), no auth needed for static assets
+  if (ctx.editorDist) {
+    app.get('*', (c) => {
+      const rel = c.req.path.replace(/^\//, '') || 'index.html'
+      return serveFile(ctx.editorDist!, rel) ?? serveFile(ctx.editorDist!, 'index.html') ?? c.notFound()
+    })
+  }
+  return routes
+}
+
+export type AppType = ReturnType<typeof createApp>

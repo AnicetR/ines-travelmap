@@ -1,0 +1,47 @@
+import { z } from 'zod'
+import { settingGet, settingSet, type Db } from './db'
+
+/** Secrets (API keys) pass through this interface so Electron can use safeStorage. */
+export interface SecretStore {
+  encrypt(plain: string): string
+  decrypt(stored: string): string
+}
+export const plainSecretStore: SecretStore = {
+  encrypt: (s) => 'plain:' + Buffer.from(s, 'utf8').toString('base64'),
+  decrypt: (s) => (s.startsWith('plain:') ? Buffer.from(s.slice(6), 'base64').toString('utf8') : s)
+}
+
+export const SettingsSchema = z.object({
+  geoapifyKey: z.string().default(''),
+  orsKey: z.string().default(''),
+  overpassUrl: z.string().default('https://overpass-api.de/api/interpreter'),
+  photonUrl: z.string().default('https://photon.komoot.io'),
+  routerForCar: z.enum(['geoapify', 'ors']).default('geoapify'),
+  routerForWalk: z.enum(['geoapify', 'ors']).default('geoapify'),
+  routerForHike: z.enum(['geoapify', 'ors']).default('ors')
+})
+export type Settings = z.infer<typeof SettingsSchema>
+
+const SECRET_KEYS = ['geoapifyKey', 'orsKey'] as const
+
+export function loadSettings(db: Db, secrets: SecretStore): Settings {
+  const raw: Record<string, unknown> = {}
+  for (const k of Object.keys(SettingsSchema.shape)) {
+    const v = settingGet(db, k)
+    if (v === undefined) continue
+    raw[k] = (SECRET_KEYS as readonly string[]).includes(k) ? secrets.decrypt(v) : v
+  }
+  return SettingsSchema.parse(raw)
+}
+
+export function saveSettings(db: Db, secrets: SecretStore, patch: Partial<Settings>) {
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === undefined) continue
+    settingSet(db, k, (SECRET_KEYS as readonly string[]).includes(k) ? secrets.encrypt(String(v)) : String(v))
+  }
+}
+
+/** For the editor: never send key values back, just whether they are set. */
+export function publicSettings(s: Settings) {
+  return { ...s, geoapifyKey: '', orsKey: '', hasGeoapifyKey: !!s.geoapifyKey, hasOrsKey: !!s.orsKey }
+}

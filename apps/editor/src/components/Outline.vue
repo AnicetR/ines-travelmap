@@ -9,7 +9,7 @@ const s = useStudio()
 const ui = useUi()
 
 // ---------- search ----------
-interface Hit { name: string; coord: [number, number]; address?: string; kind: PlaceKind; osmRef?: string }
+interface Hit { name: string; nameLocal?: string; coord: [number, number]; address?: string; addressLocal?: string; kind: PlaceKind; osmRef?: string }
 const q = ref('')
 const hits = ref<Hit[]>([])
 const searching = ref(false)
@@ -34,7 +34,7 @@ function ensureDay(): string {
 }
 
 async function addHit(h: Hit) {
-  const place = s.newPlace(h.kind, h.name, h.coord, { address: h.address, osmRef: h.osmRef })
+  const place = s.newPlace(h.kind, h.name, h.coord, { nameLocal: h.nameLocal, address: h.address, osmRef: h.osmRef })
   await s.addPlaceToDay(ensureDay(), place)
   ui.flyTo(place.coord, 13)
   q.value = ''
@@ -91,14 +91,14 @@ function isSel(kind: string, id: string) { return s.selection.kind === kind && (
 <template>
   <div class="outline">
     <div class="search">
-      <input v-model="q" type="search" placeholder="Search a place to add (hotel, station, viewpoint…)" />
+      <input v-model="q" type="search" placeholder="Search in English or 日本語 (hotel, station, viewpoint…)" />
       <ul v-if="hits.length || searching || searchErr" class="hits">
         <li v-if="searching" class="muted">Searching…</li>
         <li v-if="searchErr" class="muted">{{ searchErr }}</li>
         <li v-for="h in hits" :key="h.name + h.coord.join()">
           <button @click="addHit(h)">
             <span class="dot" :style="{ background: kindColors[h.kind] }"></span>
-            <span class="grow"><b>{{ h.name }}</b><small>{{ h.address }}</small></span>
+            <span class="grow"><b>{{ h.name }}</b><span v-if="h.nameLocal" class="local">{{ h.nameLocal }}</span><small>{{ h.address }}</small></span>
             <span class="plus">+</span>
           </button>
         </li>
@@ -127,7 +127,7 @@ function isSel(kind: string, id: string) { return s.selection.kind === kind && (
             @dragend="dragging = null; over = null">
           <button v-if="it.type === 'place'" :class="{ on: isSel('place', it.place.id) }" @click="pick(d.id, { kind: 'place', id: it.place.id })">
             <span class="dot" :style="{ background: kindColors[it.place.kind] }"></span>
-            <span class="grow">{{ it.place.name }}</span>
+            <span class="grow">{{ it.place.name }}<span v-if="it.place.nameLocal" class="local inline">{{ it.place.nameLocal }}</span></span>
           </button>
           <button v-else :class="{ on: isSel('leg', it.leg.id) }" @click="pick(d.id, { kind: 'leg', id: it.leg.id })">
             <span class="line" :style="{ borderColor: legStyles[it.leg.mode].color }"></span>

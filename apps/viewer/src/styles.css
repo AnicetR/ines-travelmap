@@ -141,3 +141,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .card-pop { position: fixed; left: 0; right: 0; bottom: 0; width: 100%; max-height: 62vh; border-radius: 20px 20px 0 0; padding-bottom: env(safe-area-inset-bottom); }
   .card-pop .photos img { height: 160px; }
 }
+
+.local-name { margin: -2px 28px 8px 0; color: var(--ink-soft); font-size: 14px; }
+.stops .local { margin-left: 8px; color: var(--ink-soft); font-weight: 400; font-size: 12.5px; }
+html:lang(ja), [lang='ja'] { font-family: var(--sans), 'Hiragino Sans', 'Yu Gothic', 'Noto Sans JP', sans-serif; }

@@ -53,17 +53,17 @@ const L = (l: Leg): DayItem => ({ type: 'leg', leg: l })
 export function buildSampleTrip(): Trip {
   n = 0
   // Day 1
-  const odawara = place('station', 'Odawara Station', [139.1552, 35.2563], { description: 'Shinkansen and Tokaido Line hub. Meet your driver here.' })
-  const yumoto = place('station', 'Hakone-Yumoto Station', [139.1070, 35.2325], { description: 'Gateway to Hakone. Local shops and manju bakeries line the street towards the river.' })
-  const gora = place('station', 'Gora Station', [139.0536, 35.2506], { description: 'Top of the Hakone Tozan Railway, where the funicular starts.' })
-  const owakudani = place('viewpoint', 'Owakudani Valley', [138.9984, 35.2440], {
+  const odawara = place('station', 'Odawara Station', [139.1552, 35.2563], { nameLocal: '小田原駅',  description: 'Shinkansen and Tokaido Line hub. Meet your driver here.' })
+  const yumoto = place('station', 'Hakone-Yumoto Station', [139.1070, 35.2325], { nameLocal: '箱根湯本駅',  description: 'Gateway to Hakone. Local shops and manju bakeries line the street towards the river.' })
+  const gora = place('station', 'Gora Station', [139.0536, 35.2506], { nameLocal: '強羅駅',  description: 'Top of the Hakone Tozan Railway, where the funicular starts.' })
+  const owakudani = place('viewpoint', 'Owakudani Valley', [138.9984, 35.2440], { nameLocal: '大涌谷', 
     highlight: 'Volcanic valley',
     description: 'Sulphur vents, a short boardwalk, and the famous black eggs. On a clear morning **Mount Fuji** rises straight behind the steam.',
     website: 'https://www.hakone-ropeway.com'
   })
-  const togendai = place('station', 'Togendai Port', [138.9857, 35.2266], { description: 'Board the Lake Ashi sightseeing ship here.' })
-  const motohakone = place('checkpoint', 'Moto-Hakone Port', [139.0230, 35.1999], { description: 'Arrival point across the lake, close to the old cedar avenue.' })
-  const cedar = place('viewpoint', 'Old Tokaido Cedar Avenue', [139.0300, 35.2030], { highlight: 'Edo-period road', description: 'Four hundred year old cedars line a stretch of the original Tokaido highway.' })
+  const togendai = place('station', 'Togendai Port', [138.9857, 35.2266], { nameLocal: '桃源台港',  description: 'Board the Lake Ashi sightseeing ship here.' })
+  const motohakone = place('checkpoint', 'Moto-Hakone Port', [139.0230, 35.1999], { nameLocal: '元箱根港',  description: 'Arrival point across the lake, close to the old cedar avenue.' })
+  const cedar = place('viewpoint', 'Old Tokaido Cedar Avenue', [139.0300, 35.2030], { nameLocal: '旧東海道杉並木',  highlight: 'Edo-period road', description: 'Four hundred year old cedars line a stretch of the original Tokaido highway.' })
   const ryokan = place('lodging', 'Hakone Lakeside Ryokan', [139.0262, 35.2020], {
     highlight: 'Selected lodging',
     description: 'Traditional ryokan with a private onsen and kaiseki dinner. Rooms face the lake, with Fuji visible on clear evenings.',
@@ -93,7 +93,7 @@ export function buildSampleTrip(): Trip {
 
   // Day 2
   const gotemba = place('restaurant', 'Gotemba Soba Lunch', [138.9344, 35.3076], { highlight: 'Lunch stop', description: 'Handmade soba with a view of Fuji across the plain.' })
-  const kawaguchiko = place('station', 'Kawaguchiko Station', [138.7686, 35.4985], { description: 'Main station for the Five Lakes area. Rental bikes and buses leave from here.' })
+  const kawaguchiko = place('station', 'Kawaguchiko Station', [138.7686, 35.4985], { nameLocal: '河口湖駅',  description: 'Main station for the Five Lakes area. Rental bikes and buses leave from here.' })
   const hotel = place('lodging', 'Lakeside Fuji View Hotel', [138.7576, 35.5086], {
     highlight: 'Selected lodging',
     description: 'Every room faces Mount Fuji across Lake Kawaguchi. Rooftop open-air bath.',
@@ -117,13 +117,13 @@ export function buildSampleTrip(): Trip {
   }
 
   // Day 3
-  const shimoyoshida = place('station', 'Shimoyoshida Station', [138.8040, 35.4960], { description: 'Small local station. The pagoda path starts 5 minutes away.' })
-  const chureito = place('viewpoint', 'Chureito Pagoda', [138.8010, 35.5013], {
+  const shimoyoshida = place('station', 'Shimoyoshida Station', [138.8040, 35.4960], { nameLocal: '下吉田駅',  description: 'Small local station. The pagoda path starts 5 minutes away.' })
+  const chureito = place('viewpoint', 'Chureito Pagoda', [138.8010, 35.5013], { nameLocal: '忠霊塔', 
     highlight: 'Iconic view',
     description: 'A 400-step climb ends at the classic postcard: five-storey pagoda, cherry blossom (in April) and Mount Fuji behind. Go early to avoid crowds.'
   })
-  const arakura = place('shrine', 'Arakura Sengen Shrine', [138.8000, 35.4990], { description: 'Quiet shrine at the foot of the steps.' })
-  const oishi = place('viewpoint', 'Oishi Park', [138.7475, 35.5208], { highlight: 'Lakeshore gardens', description: 'Flower fields with the most open view of Fuji from the north shore.' })
+  const arakura = place('shrine', 'Arakura Sengen Shrine', [138.8000, 35.4990], { nameLocal: '新倉富士浅間神社',  description: 'Quiet shrine at the foot of the steps.' })
+  const oishi = place('viewpoint', 'Oishi Park', [138.7475, 35.5208], { nameLocal: '大石公園',  highlight: 'Lakeshore gardens', description: 'Flower fields with the most open view of Fuji from the north shore.' })
   const day3: Day = {
     id: id('d'), title: 'KAWAGUCHIKO', date: '2027-04-14',
     summary: '- Morning train to **Shimoyoshida**\n- Climb to **Chureito Pagoda** for the classic view\n- Afternoon at **Oishi Park** on the lake',

@@ -34,7 +34,7 @@ const dateLabel = computed(() => {
         <li v-if="it.type === 'place'">
           <button @click="emit('select', { type: 'place', id: it.place.id })">
             <span class="dot" :style="{ background: kindColors[it.place.kind] }"></span>
-            <span class="t">{{ it.place.name }}</span>
+            <span class="t">{{ it.place.name }}<span v-if="it.place.nameLocal" class="local" lang="ja">{{ it.place.nameLocal }}</span></span>
           </button>
         </li>
         <li v-else class="leg-row">

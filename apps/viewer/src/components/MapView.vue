@@ -118,7 +118,7 @@ function setup() {
       if (found) { found.days.add(di); continue }
       const node = document.createElement('div')
       node.className = 'pin'
-      node.title = it.place.name
+      node.title = it.place.nameLocal ? `${it.place.name} · ${it.place.nameLocal}` : it.place.name
       const holder = document.createElement('button')
       holder.className = 'pin-btn'
       holder.setAttribute('aria-label', it.place.name)

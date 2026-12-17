@@ -22,6 +22,8 @@ export const PlaceSchema = z.object({
   id: IdSchema,
   kind: PlaceKindSchema,
   name: z.string(),
+  /** Name in the local language (e.g. Japanese), shown beside the main name. */
+  nameLocal: z.string().optional(),
   coord: LngLatSchema,
   address: z.string().optional(),
   description: z.string().optional(),

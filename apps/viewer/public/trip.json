@@ -26,6 +26,7 @@
             ],
             "photoIds": [],
             "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Odawara%20Station",
+            "nameLocal": "小田原駅",
             "description": "Shinkansen and Tokaido Line hub. Meet your driver here."
           }
         },
@@ -78,6 +79,7 @@
             ],
             "photoIds": [],
             "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Hakone-Yumoto%20Station",
+            "nameLocal": "箱根湯本駅",
             "description": "Gateway to Hakone. Local shops and manju bakeries line the street towards the river."
           }
         },
@@ -138,6 +140,7 @@
             ],
             "photoIds": [],
             "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Gora%20Station",
+            "nameLocal": "強羅駅",
             "description": "Top of the Hakone Tozan Railway, where the funicular starts."
           }
         },
@@ -197,6 +200,7 @@
             ],
             "photoIds": [],
             "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Owakudani%20Valley",
+            "nameLocal": "大涌谷",
             "highlight": "Volcanic valley",
             "description": "Sulphur vents, a short boardwalk, and the famous black eggs. On a clear morning **Mount Fuji** rises straight behind the steam.",
             "website": "https://www.hakone-ropeway.com"
@@ -241,6 +245,7 @@
             ],
             "photoIds": [],
             "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Togendai%20Port",
+            "nameLocal": "桃源台港",
             "description": "Board the Lake Ashi sightseeing ship here."
           }
         },
@@ -293,6 +298,7 @@
             ],
             "photoIds": [],
             "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Moto-Hakone%20Port",
+            "nameLocal": "元箱根港",
             "description": "Arrival point across the lake, close to the old cedar avenue."
           }
         },
@@ -343,6 +349,7 @@
             ],
             "photoIds": [],
             "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Old%20Tokaido%20Cedar%20Avenue",
+            "nameLocal": "旧東海道杉並木",
             "highlight": "Edo-period road",
             "description": "Four hundred year old cedars line a stretch of the original Tokaido highway."
           }
@@ -545,6 +552,7 @@
             ],
             "photoIds": [],
             "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Kawaguchiko%20Station",
+            "nameLocal": "河口湖駅",
             "description": "Main station for the Five Lakes area. Rental bikes and buses leave from here."
           }
         },
@@ -724,6 +732,7 @@
             ],
             "photoIds": [],
             "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Shimoyoshida%20Station",
+            "nameLocal": "下吉田駅",
             "description": "Small local station. The pagoda path starts 5 minutes away."
           }
         },
@@ -773,6 +782,7 @@
             ],
             "photoIds": [],
             "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Arakura%20Sengen%20Shrine",
+            "nameLocal": "新倉富士浅間神社",
             "description": "Quiet shrine at the foot of the steps."
           }
         },
@@ -939,6 +949,7 @@
             ],
             "photoIds": [],
             "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Chureito%20Pagoda",
+            "nameLocal": "忠霊塔",
             "highlight": "Iconic view",
             "description": "A 400-step climb ends at the classic postcard: five-storey pagoda, cherry blossom (in April) and Mount Fuji behind. Go early to avoid crowds."
           }
@@ -991,6 +1002,7 @@
             ],
             "photoIds": [],
             "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Oishi%20Park",
+            "nameLocal": "大石公園",
             "highlight": "Lakeshore gardens",
             "description": "Flower fields with the most open view of Fuji from the north shore."
           }
@@ -998,5 +1010,5 @@
       ]
     }
   ],
-  "updatedAt": "2026-12-17T13:12:30.063Z"
+  "updatedAt": "2026-12-17T13:25:30.317Z"
 }

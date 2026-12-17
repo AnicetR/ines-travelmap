@@ -80,6 +80,7 @@ void dayOfSel
     <template v-if="place">
       <h3>Place</h3>
       <label>Name<input :value="place.name" @input="setName(($event.target as HTMLInputElement).value)" /></label>
+      <label>Local name <small>(e.g. Japanese, shown beside the name)</small><input :value="place.nameLocal" placeholder="箱根湯本駅" lang="ja" @input="s.updatePlace(place!.id, { nameLocal: ($event.target as HTMLInputElement).value || undefined })" /></label>
       <div class="cols">
         <label>Kind<select :value="place.kind" @change="s.updatePlace(place!.id, { kind: ($event.target as HTMLSelectElement).value as PlaceKind })">
           <option v-for="k in kinds" :key="k" :value="k">{{ kindLabels[k] }}</option></select></label>

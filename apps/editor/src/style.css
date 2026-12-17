@@ -159,3 +159,9 @@ textarea { resize: vertical; }
 .toast.warn { background: #8a3a40; }
 .fade-enter-active, .fade-leave-active { transition: opacity .2s; }
 .fade-enter-from, .fade-leave-to { opacity: 0; }
+
+input[hidden] { display: none !important; }
+
+.local { display: block; color: var(--soft); font-size: 12px; font-weight: 400; }
+.local.inline { display: inline; margin-left: 8px; }
+.hits .local { font-size: 12.5px; }

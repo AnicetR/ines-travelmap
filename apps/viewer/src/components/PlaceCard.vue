@@ -23,6 +23,7 @@ const web = computed(() => props.place.website?.replace(/^https?:\/\/(www\.)?/, 
         <span class="dot" :style="{ background: kindColors[place.kind] }"></span>{{ kindLabels[place.kind] }}
       </p>
       <h3>{{ place.name }}</h3>
+      <p v-if="place.nameLocal" class="local-name" lang="ja">{{ place.nameLocal }}</p>
       <p v-if="place.highlight" class="highlight">{{ place.highlight }}</p>
       <div v-if="html" class="prose" v-html="html"></div>
       <p v-if="place.address" class="meta">{{ place.address }}</p>

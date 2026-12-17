@@ -32,6 +32,8 @@ async function search() {
     ui.nearbyResults = r.results
     err.value = r.error ?? ''
     searched.value = true
+  } catch (e) {
+    err.value = (e as Error).message
   } finally { busy.value = false }
 }
 function toggle(k: string) {

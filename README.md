@@ -21,6 +21,8 @@ pnpm rebuild better-sqlite3                 # back to Node's build before runnin
 pnpm test                # vitest
 ```
 
+Search covers more than hotels: train and tram stations, bus stops and terminals, ports and ferry terminals, cable cars, airports, taxi stands, car and bike rental, trailheads, restaurants, viewpoints, onsen, shrines, attractions, shops, ATMs, pharmacies, toilets and tourist information. The list lives in `packages/shared/src/place-types.ts` and drives the Nearby tab, the type filter next to the search box, the pins and the MCP tools. Searching by name within a type goes through Overpass, around the map centre.
+
 Routing needs no key. Car legs use OSRM and walks and hikes use Valhalla, both on the free FOSSGIS servers behind openstreetmap.org, with hike elevation from Open-Meteo and trains from Overpass. Requests to the FOSSGIS servers go through one queue that waits 1.5 s between requests (`apps/server/src/providers/throttle.ts`), so re-routing several legs takes a moment. Geoapify and openrouteservice stay available as optional upgrades in **Settings**. If every router fails, a leg falls back to a straight line.
 
 ## MCP server
@@ -33,7 +35,7 @@ The tools run inside the running app (so they share its database and the 1.5 s r
 pnpm dev:server    # or open the desktop app
 ```
 
-Claude Code picks the server up from `.mcp.json` in this folder. For other clients, run `pnpm --silent --filter @tms/mcp exec tsx src/index.ts` from this folder as a stdio server. Tools: `list_trips`, `get_trip`, `create_trip`, `update_trip`, `delete_trip`, `add_day`, `update_day`, `remove_day`, `add_place`, `update_place`, `remove_item`, `add_leg`, `update_leg`, `reroute_leg`, `search_places`, `export_trip`.
+Claude Code picks the server up from `.mcp.json` in this folder. For other clients, run `pnpm --silent --filter @tms/mcp exec tsx src/index.ts` from this folder as a stdio server. Tools: `list_trips`, `get_trip`, `create_trip`, `update_trip`, `delete_trip`, `add_day`, `update_day`, `remove_day`, `add_place`, `update_place`, `remove_item`, `add_leg`, `update_leg`, `reroute_leg`, `search_places`, `nearby_places`, `export_trip`.
 
 ## Layout
 

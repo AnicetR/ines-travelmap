@@ -9,7 +9,8 @@ export const CoordSchema = z.union([
 
 export const PLACE_KINDS = [
   'lodging', 'restaurant', 'cafe', 'viewpoint', 'checkpoint',
-  'station', 'activity', 'onsen', 'shrine', 'shop', 'custom'
+  'station', 'activity', 'onsen', 'shrine', 'shop', 'custom',
+  'busstop', 'port', 'airport', 'cablecar', 'taxi', 'rental', 'trailhead', 'atm', 'medical', 'toilets', 'info'
 ] as const
 export const PlaceKindSchema = z.enum(PLACE_KINDS)
 

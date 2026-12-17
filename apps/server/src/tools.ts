@@ -2,13 +2,14 @@ import { z } from 'zod'
 import { nanoid } from 'nanoid'
 import {
   LegModeSchema, LngLatSchema, PlaceKindSchema, ascentDescent, formatDistance, googleMapsUrl, hikeDurationS,
-  legInputHash, pathDistance, type Coord, type Day, type Leg, type Place, type Trip
+  PLACE_GROUP_LABELS, PLACE_TYPES, legInputHash, pathDistance, type Coord, type Day, type Leg, type Place, type Trip
 } from '@tms/shared'
 import { deleteTrip, getTrip, listTrips, saveTrip, type Db } from './db'
 import type { Settings } from './settings'
 import { routeLeg } from './providers/router'
 import { addElevation } from './providers/elevation'
 import { searchPlaces } from './providers/photon'
+import { isCategory, nearby, searchByType } from './providers/nearby'
 import { exportTrip } from './exporter'
 
 export interface ToolCtx {
@@ -90,6 +91,9 @@ async function withElevation(leg: Leg) {
   leg.descentM = ad.descent
   if (leg.mode === 'hike') leg.durationS = hikeDurationS(leg.distanceM, ad.ascent, ad.descent)
 }
+
+const TYPE_IDS = (Object.keys(PLACE_GROUP_LABELS) as (keyof typeof PLACE_GROUP_LABELS)[])
+  .map((g) => `${PLACE_GROUP_LABELS[g]}: ${PLACE_TYPES.filter((t) => t.group === g).map((t) => t.id).join(', ')}`).join('; ')
 
 const TripId = z.string().describe('Trip id from list_trips')
 const DayId = z.string().describe('Day id from get_trip')
@@ -368,9 +372,28 @@ export const tools: Tool[] = [
 
   tool({
     name: 'search_places',
-    description: 'Search OpenStreetMap places by name in English or Japanese (or any language). Each result has an English name, the local-language name (nameLocal), coordinates, a guessed kind and an osmRef. Use it to find the Japanese name and exact coordinates for a place.',
-    input: z.object({ query: z.string().min(2), lng: Lng.optional(), lat: Lat.optional().describe('Optional point to prefer nearby results') }),
-    run: async (a, ctx) => searchPlaces(ctx.settings().photonUrl, a.query, a.lng !== undefined && a.lat !== undefined ? [a.lng, a.lat] : undefined)
+    description: `Search OpenStreetMap places by name in English or Japanese (or any language). Each result has an English name, the local-language name (nameLocal), coordinates, a guessed kind and an osmRef. Use it to find the Japanese name and exact coordinates for a place. Pass types (${TYPE_IDS}) to look only for those, for example types ["bus"] with lng and lat to find a bus stop named "Motosu" within 60 km of that point.`,
+    input: z.object({
+      query: z.string().min(2), lng: Lng.optional(), lat: Lat.optional().describe('Optional point to prefer nearby results; required with types'),
+      types: z.array(z.string().refine(isCategory, 'unknown place type')).optional().describe(`Place type ids: ${TYPE_IDS}`)
+    }),
+    run: async (a, ctx) => {
+      if (a.types?.length) {
+        if (a.lng === undefined || a.lat === undefined) throw new Error('Searching by type needs lng and lat.')
+        return searchByType(ctx.settings().overpassUrl, a.query, [a.lng, a.lat], a.types)
+      }
+      return searchPlaces(ctx.settings().photonUrl, a.query, a.lng !== undefined && a.lat !== undefined ? [a.lng, a.lat] : undefined)
+    }
+  }),
+
+  tool({
+    name: 'nearby_places',
+    description: `Find places of the given types around a point, nearest first (train and tram stations, bus stops, ports and ferry terminals, cable cars, airports, taxi stands, rentals, trailheads, hotels, restaurants, viewpoints, onsen, shrines, attractions, shops, ATMs, pharmacies, toilets, tourist information). Results carry the English name, the local name, kind, distance and osmRef; add one to a day with add_place. Types: ${TYPE_IDS}.`,
+    input: z.object({
+      lng: Lng, lat: Lat, radiusM: z.number().min(100).max(20000).default(2000),
+      types: z.array(z.string().refine(isCategory, 'unknown place type')).min(1)
+    }),
+    run: async (a, ctx) => nearby(ctx.settings().overpassUrl, [a.lng, a.lat], a.radiusM, a.types)
   }),
 
   tool({

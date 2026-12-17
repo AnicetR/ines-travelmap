@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import type { LngLat } from '@tms/shared'
 
 export interface NearbyItem {
-  name: string; kind: string; category: string; coord: LngLat; distanceM: number
+  name: string; nameLocal?: string; kind: string; category: string; coord: LngLat; distanceM: number
   website?: string; phone?: string; osmRef: string
 }
 

@@ -14,7 +14,7 @@ import {
 import { cacheGet, cacheSet, deleteTrip, getTrip, listTrips, saveTrip, type Db } from './db'
 import { SettingsSchema, loadSettings, publicSettings, saveSettings, type SecretStore } from './settings'
 import { searchPlaces } from './providers/photon'
-import { NEARBY_CATEGORIES, nearby, type NearbyCategory } from './providers/nearby'
+import { NEARBY_CATEGORIES, isCategory, nearby, searchByType } from './providers/nearby'
 import { routeLeg } from './providers/router'
 import { overpass } from './providers/overpass'
 import { exportTrip } from './exporter'
@@ -44,7 +44,7 @@ function serveFile(root: string, rel: string): Response | undefined {
   return new Response(readFileSync(full), { headers: { 'Content-Type': MIME[extname(full)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache' } })
 }
 
-const categoryKeys = Object.keys(NEARBY_CATEGORIES) as [NearbyCategory, ...NearbyCategory[]]
+const categoryKeys = Object.keys(NEARBY_CATEGORIES)
 
 export function createApp(ctx: AppContext) {
   const photosDir = join(ctx.dataDir, 'photos')
@@ -155,9 +155,22 @@ export function createApp(ctx: AppContext) {
     })
 
     // ---------- places ----------
-    .get('/api/search', zValidator('query', z.object({ q: z.string().min(2), lng: z.coerce.number().optional(), lat: z.coerce.number().optional() })), async (c) => {
-      const { q, lng, lat } = c.req.valid('query')
+    .get('/api/search', zValidator('query', z.object({
+      q: z.string().min(2), lng: z.coerce.number().optional(), lat: z.coerce.number().optional(),
+      types: z.string().optional().describe('Comma-separated place type ids (bus, train, ferry…): search only those, near lng/lat')
+    })), async (c) => {
+      const { q, lng, lat, types } = c.req.valid('query')
+      const ids = (types ?? '').split(',').filter(isCategory)
       try {
+        if (ids.length) {
+          if (lng === undefined || lat === undefined) return c.json({ results: [], error: 'Searching by type needs a map position.' })
+          const key = `typesearch:${q.toLowerCase()}:${lng.toFixed(2)},${lat.toFixed(2)}:${[...ids].sort().join('+')}`
+          const hit = cacheGet(ctx.db, key, 3600_000)
+          if (hit) return c.json({ results: hit as Awaited<ReturnType<typeof searchByType>> })
+          const results = await searchByType(settings().overpassUrl, q, [lng, lat], ids)
+          cacheSet(ctx.db, key, results)
+          return c.json({ results })
+        }
         return c.json({ results: await searchPlaces(settings().photonUrl, q, lng !== undefined && lat !== undefined ? [lng, lat] : undefined) })
       } catch (e) {
         return c.json({ results: [], error: (e as Error).message })
@@ -168,7 +181,7 @@ export function createApp(ctx: AppContext) {
       categories: z.string().default('lodging,food,viewpoint')
     })), async (c) => {
       const q = c.req.valid('query')
-      const cats = q.categories.split(',').filter((k): k is NearbyCategory => k in NEARBY_CATEGORIES)
+      const cats = q.categories.split(',').filter(isCategory)
       if (!cats.length) return c.json({ results: [] })
       try {
         const key = `nearby:${q.lng.toFixed(3)},${q.lat.toFixed(3)}:${q.radius}:${cats.sort().join('+')}`
@@ -182,7 +195,7 @@ export function createApp(ctx: AppContext) {
       }
     })
     .get('/api/nearby/categories', (c) =>
-      c.json(categoryKeys.map((k) => ({ key: k, label: NEARBY_CATEGORIES[k].label, kind: NEARBY_CATEGORIES[k].kind }))))
+      c.json(categoryKeys.map((k) => ({ key: k, label: NEARBY_CATEGORIES[k].label, kind: NEARBY_CATEGORIES[k].kind, group: NEARBY_CATEGORIES[k].group }))))
 
     // ---------- routing ----------
     .post('/api/route', zValidator('json', z.object({ mode: LegModeSchema, points: z.array(LngLatSchema).min(2) })), async (c) => {

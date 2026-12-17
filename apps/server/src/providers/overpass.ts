@@ -23,19 +23,20 @@ export function overpassMessage(body: string): string {
   return (m?.[1] ?? text).slice(0, 160)
 }
 
-async function once<T>(url: string, query: string): Promise<T> {
+async function once<T>(url: string, query: string, timeoutMs: number): Promise<T> {
   const host = new URL(url).host
   const r = await fetch(url, {
     method: 'POST', body: new URLSearchParams({ data: query }),
     headers: { 'User-Agent': UA, Accept: '*/*', 'Content-Type': 'application/x-www-form-urlencoded' },
-    signal: AbortSignal.timeout(40000)
+    signal: AbortSignal.timeout(timeoutMs)
   })
   const body = await r.text()
   if (!r.ok) throw new Error(`${host} responded ${r.status}${body.trimStart().startsWith('<') ? `: ${overpassMessage(body)}` : ''}`)
   try { return JSON.parse(body) as T } catch { throw new Error(`${host}: ${overpassMessage(body)}`) }
 }
 
-export async function overpass<T = any>(url: string, query: string): Promise<T> {
+/** `timeoutMs` is per server: a slow one is given up on so the next can answer. */
+export async function overpass<T = any>(url: string, query: string, timeoutMs = 40000): Promise<T> {
   const errors: string[] = []
   const tried = new Set<string>()
   for (const raw of [url, ...OVERPASS_MIRRORS]) {
@@ -43,7 +44,7 @@ export async function overpass<T = any>(url: string, query: string): Promise<T> 
     try { u = interpreterUrl(raw) } catch { errors.push(`invalid server address "${raw}"`); continue }
     if (tried.has(u)) continue
     tried.add(u)
-    try { return await once<T>(u, query) } catch (e) { errors.push((e as Error).message) }
+    try { return await once<T>(u, query, timeoutMs) } catch (e) { errors.push((e as Error).message) }
   }
   throw new Error(`No Overpass server answered (${errors.join('; ')})`)
 }

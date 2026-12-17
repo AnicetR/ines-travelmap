@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { LEG_MODES, kindColors, legStyles, modeEmoji, formatDistance, type Place, type PlaceKind } from '@tms/shared'
+import { LEG_MODES, PLACE_GROUP_LABELS, PLACE_TYPES, kindColors, legStyles, modeEmoji, formatDistance, type Place, type PlaceGroup, type PlaceKind } from '@tms/shared'
 import { api, json } from '../api'
 import { useStudio } from '../store'
 import { useUi } from '../ui'
@@ -11,17 +11,20 @@ const ui = useUi()
 // ---------- search ----------
 interface Hit { name: string; nameLocal?: string; coord: [number, number]; address?: string; addressLocal?: string; kind: PlaceKind; osmRef?: string }
 const q = ref('')
+/** '' searches every kind of place by name; otherwise only that type, within about 60 km of the map. */
+const type = ref('')
+const typeGroups = (Object.keys(PLACE_GROUP_LABELS) as PlaceGroup[]).map((g) => ({ id: g, label: PLACE_GROUP_LABELS[g], types: PLACE_TYPES.filter((t) => t.group === g) }))
 const hits = ref<Hit[]>([])
 const searching = ref(false)
 const searchErr = ref('')
 let t: ReturnType<typeof setTimeout> | undefined
-watch(q, (v) => {
+watch([q, type], ([v]) => {
   clearTimeout(t)
-  if (v.trim().length < 2) { hits.value = []; return }
+  if (v.trim().length < 2) { hits.value = []; searchErr.value = ''; return }
   t = setTimeout(async () => {
     searching.value = true
     try {
-      const r = await json<{ results: Hit[]; error?: string }>(await api.api.search.$get({ query: { q: v.trim(), lng: String(ui.mapCenter[0]), lat: String(ui.mapCenter[1]) } }))
+      const r = await json<{ results: Hit[]; error?: string }>(await api.api.search.$get({ query: { q: v.trim(), lng: String(ui.mapCenter[0]), lat: String(ui.mapCenter[1]), ...(type.value ? { types: type.value } : {}) } }))
       hits.value = r.results
       searchErr.value = r.error ?? ''
     } finally { searching.value = false }
@@ -91,9 +94,16 @@ function isSel(kind: string, id: string) { return s.selection.kind === kind && (
 <template>
   <div class="outline">
     <div class="search">
-      <input v-model="q" type="search" placeholder="Search in English or 日本語 (hotel, station, viewpoint…)" />
+      <input v-model="q" type="search" :placeholder="type ? 'Name of the stop, port or station (English or 日本語)' : 'Search in English or 日本語 (hotel, station, viewpoint…)'" />
+      <select v-model="type" aria-label="Type of place" :title="type ? 'Searches this type within about 60 km of the map centre' : 'Search every kind of place'">
+        <option value="">Any place</option>
+        <optgroup v-for="g in typeGroups" :key="g.id" :label="g.label">
+          <option v-for="tp in g.types" :key="tp.id" :value="tp.id">{{ tp.label }}</option>
+        </optgroup>
+      </select>
       <ul v-if="hits.length || searching || searchErr" class="hits">
         <li v-if="searching" class="muted">Searching…</li>
+        <li v-else-if="q.trim().length >= 2 && !hits.length && !searchErr" class="muted">Nothing found{{ type ? ' near the map centre. Pan the map closer, or try the Japanese name.' : '.' }}</li>
         <li v-if="searchErr" class="muted">{{ searchErr }}</li>
         <li v-for="h in hits" :key="h.name + h.coord.join()">
           <button @click="addHit(h)">

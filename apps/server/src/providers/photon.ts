@@ -1,4 +1,4 @@
-import type { LngLat, PlaceKind } from '@tms/shared'
+import { kindFromMainTag, type LngLat, type PlaceKind } from '@tms/shared'
 import { getJson } from '../http'
 
 export interface SearchResult {
@@ -12,19 +12,7 @@ export interface SearchResult {
   osmRef?: string
 }
 
-function guessKind(p: Record<string, any>): PlaceKind {
-  const k = `${p.osm_key}=${p.osm_value}`
-  if (/^tourism=(hotel|guest_house|hostel|motel|alpine_hut|apartment)$/.test(k)) return 'lodging'
-  if (/^amenity=(restaurant|fast_food|food_court)$/.test(k)) return 'restaurant'
-  if (/^amenity=(cafe|bar)$/.test(k)) return 'cafe'
-  if (k === 'tourism=viewpoint') return 'viewpoint'
-  if (/^railway=(station|halt)$/.test(k) || /^(public_transport=station|building=train_station|amenity=bus_station)$/.test(k)) return 'station'
-  if (k === 'amenity=place_of_worship') return 'shrine'
-  if (/^(amenity=public_bath|leisure=spa)$/.test(k)) return 'onsen'
-  if (p.osm_key === 'shop') return 'shop'
-  if (/^tourism=(attraction|museum)$/.test(k)) return 'activity'
-  return 'custom'
-}
+const guessKind = (p: Record<string, any>): PlaceKind => kindFromMainTag(String(p.osm_key), String(p.osm_value))
 
 function toResult(f: any, q: string): SearchResult {
   const p = f.properties ?? {}

@@ -107,6 +107,27 @@ describe('MCP tools', () => {
   })
 })
 
+describe('place search tools', () => {
+  it('lists nearby_places and search_places with the place types in their descriptions', async () => {
+    const list = (await (await app.request('/api/tools', { headers: { 'x-tms-token': 't' } })).json()) as any[]
+    const nearbyTool = list.find((t) => t.name === 'nearby_places')
+    expect(nearbyTool.description).toMatch(/bus.*ferry/)
+    expect(list.find((t) => t.name === 'search_places').inputSchema.properties.types).toBeDefined()
+  })
+
+  it('finds places of a type around a point, and refuses unknown types', async () => {
+    globalThis.fetch = (async () => J({ elements: [
+      { type: 'node', id: 5, lat: 35.5, lon: 138.77, tags: { amenity: 'ferry_terminal', name: 'Kojiri Pier', 'name:ja': '小尻桟橋' } }
+    ] })) as typeof fetch
+    const ok = await call('nearby_places', { lng: 138.77, lat: 35.5, types: ['ferry'] })
+    expect(ok.result[0]).toMatchObject({ name: 'Kojiri Pier', nameLocal: '小尻桟橋', kind: 'port', category: 'ferry' })
+    expect((await call('nearby_places', { lng: 138.77, lat: 35.5, types: ['spaceport'] })).status).toBe(400)
+    expect((await call('search_places', { query: 'Motosu', types: ['bus'] })).error).toMatch(/lng and lat/)
+    const found = await call('search_places', { query: 'Kojiri', types: ['ferry'], lng: 138.77, lat: 35.5 })
+    expect(found.result[0].kind).toBe('port')
+  })
+})
+
 describe('concurrent edits', () => {
   it('refuses a save made from an outdated copy of a trip changed through the tools', async () => {
     const tripId = /Trip (\S+) /.exec((await call('create_trip', { title: 'Shared' })).result)![1]

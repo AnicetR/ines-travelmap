@@ -36,7 +36,8 @@ describe('overpass client', () => {
   it('builds queries that keep the standard Overpass QL shape', () => {
     const n = buildNearbyQuery([138.65, 35.48], 1500, ['lodging', 'onsen'])
     expect(n).toMatch(/^\[out:json\]\[timeout:\d+\];\(.*\);out center tags \d+;$/)
-    expect(n).toContain('nwr["tourism"~"^(hotel|guest_house|hostel|motel|alpine_hut)$"]["name"](around:1500,35.48,138.65);')
+    expect(n).toContain('nwr["tourism"~"^(hotel|guest_house|hostel|motel|alpine_hut|camp_site|chalet)$"]["name"](around:1500,35.48,138.65);')
+    expect(n).toContain('nwr["natural"="hot_spring"]["name"](around:1500,35.48,138.65);')
     expect(buildRailQuery([139.1, 35.2], [139.7, 35.7])).toMatch(/^\[out:json\]\[timeout:\d+\];way\["railway"~"[^"]+"\](\["usage"~"[^"]+"\])?\(-?[\d.]+,-?[\d.]+,-?[\d.]+,-?[\d.]+\);out geom;$/)
   })
 })

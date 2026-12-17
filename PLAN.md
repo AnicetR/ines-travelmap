@@ -4,7 +4,7 @@ Scope, stack, data model and design follow the original lean plan: Electron + Vu
 
 ## Decisions taken for the open questions
 
-1. Hosting: export is a plain static folder and zip, host-agnostic.
+1. Hosting: export is a plain static folder and zip, host-agnostic; Cloudflare Pages is built in as an optional one-click target.
 2. Regions: designed for Japan first (Photon and Overpass work worldwide).
 3. Languages: **place search and names are bilingual (English + Japanese)**. Page text is English for now.
 4. Quote button: `cta` lives in the trip data.
@@ -19,6 +19,7 @@ Scope, stack, data model and design follow the original lean plan: Electron + Vu
 | 4 Routing (OSRM + Valhalla by default, Geoapify/ORS optional, GPX, via points, train on Overpass) | Done for car and hike, checked live in the editor, keyless, with a shared 1.5 s throttle. Train routing on real Overpass data and via-point dragging not yet checked live |
 | 5 Nearby | Implemented. Public Overpass was returning 502 when tried, mirror fallback added |
 | 6 Export (public, password, zip) | Done. Unlock verified in browser |
+| 7 Publish to Cloudflare Pages | Implemented and tested against a fake Cloudflare. Not yet run against the real API |
 
 ## Not done yet
 

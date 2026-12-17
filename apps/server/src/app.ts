@@ -17,6 +17,7 @@ import { NEARBY_CATEGORIES, isCategory, nearby, searchByType } from './providers
 import { routeLeg } from './providers/router'
 import { overpass } from './providers/overpass'
 import { exportTrip } from './exporter'
+import { PublishInput, cloudflareZones, getPublishRecord, publishStatus, publishTrip } from './publish'
 import { zodToJsonSchema } from 'zod-to-json-schema'
 import { outline, tools, toolsByName, type ToolCtx } from './tools'
 
@@ -229,6 +230,7 @@ export function createApp(ctx: AppContext) {
       // empty key strings from the form mean "keep"
       if (!patch.geoapifyKey) delete patch.geoapifyKey
       if (!patch.orsKey) delete patch.orsKey
+      if (!patch.cloudflareToken) delete patch.cloudflareToken
       saveSettings(ctx.db, ctx.secrets, patch)
       return c.json(publicSettings(settings()))
     })
@@ -239,6 +241,38 @@ export function createApp(ctx: AppContext) {
       if (!trip) return c.json({ error: 'not found' }, 404)
       try {
         const r = await exportTrip({ trip, viewerDist: ctx.viewerDist, photosDir, outDir: exportsDir, zip: c.req.valid('json').zip })
+        return c.json({ ok: true as const, ...r })
+      } catch (e) {
+        return c.json({ ok: false as const, error: (e as Error).message }, 500)
+      }
+    })
+
+    // ---------- publish to Cloudflare Pages ----------
+    .get('/api/cloudflare/zones', async (c) => {
+      try {
+        return c.json({ ok: true as const, ...(await cloudflareZones(fetch, settings())) })
+      } catch (e) {
+        return c.json({ ok: false as const, error: (e as Error).message, zones: [] as { id: string; name: string }[] })
+      }
+    })
+    .get('/api/trips/:id/publish', async (c) => {
+      const id = c.req.param('id')
+      if (!getTrip(ctx.db, id)) return c.json({ error: 'not found' }, 404)
+      return c.json({ record: getPublishRecord(ctx.db, id) ?? null })
+    })
+    .get('/api/trips/:id/publish/status', async (c) => {
+      try {
+        const r = await publishStatus({ db: ctx.db, tripId: c.req.param('id'), settings: settings() })
+        return c.json({ ok: true as const, record: r?.record ?? null, domain: r?.domain ?? null })
+      } catch (e) {
+        return c.json({ ok: false as const, error: (e as Error).message })
+      }
+    })
+    .post('/api/trips/:id/publish', zValidator('json', PublishInput), async (c) => {
+      const trip = getTrip(ctx.db, c.req.param('id'))
+      if (!trip) return c.json({ error: 'not found' }, 404)
+      try {
+        const r = await publishTrip({ db: ctx.db, trip, settings: settings(), input: c.req.valid('json'), viewerDist: ctx.viewerDist, photosDir, outDir: exportsDir })
         return c.json({ ok: true as const, ...r })
       } catch (e) {
         return c.json({ ok: false as const, error: (e as Error).message }, 500)

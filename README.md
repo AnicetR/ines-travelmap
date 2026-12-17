@@ -23,6 +23,18 @@ Search covers more than hotels: train and tram stations, bus stops and terminals
 
 Routing needs no key. Car legs use OSRM and walks and hikes use Valhalla, both on the free FOSSGIS servers behind openstreetmap.org, with hike elevation from Open-Meteo and trains from Overpass. Requests to the FOSSGIS servers go through one queue that waits 1.5 s between requests (`apps/server/src/providers/throttle.ts`), so re-routing several legs takes a moment. Geoapify and openrouteservice stay available as optional upgrades in **Settings**. If every router fails, a leg falls back to a straight line.
 
+## Publish to Cloudflare Pages
+
+**Export** can also upload a trip straight to a subdomain of one of your Cloudflare domains (`apps/server/src/publish.ts`, `providers/cloudflare.ts`). Each trip gets its own Pages project (`tms-<sub>-<domain>`), a Direct Upload deployment, the subdomain attached to the project, and a proxied CNAME in the domain's DNS. An existing DNS record is never overwritten. The last target is remembered per trip. Publishing again replaces the site; files that did not change are not uploaded twice. Nothing is removed from Cloudflare by the app: to unpublish, delete the project in the dashboard.
+
+One-time setup on Cloudflare:
+
+1. The domain must be on Cloudflare (its nameservers point to Cloudflare, zone status Active).
+2. My Profile → API Tokens → Create Custom Token, with: **Account · Cloudflare Pages · Edit**, **Zone · DNS · Edit**, **Zone · Zone · Read**. Scope the zone permissions to the domain you will publish on.
+3. Paste the token in **Settings → Publishing**. It is stored encrypted, never shown again, and never goes into a seed. The account id is looked up from the token; enter it in Settings only if the token sees several accounts.
+
+Free plan limits that matter here: 20,000 files and 25 MiB per file per site, 100 projects per account. The trip text is only encrypted if you set a passphrase; photos never are.
+
 ## Seed (what a new install starts with)
 
 A fresh data folder starts with a trip and your router and server settings, so the app opens ready to use. `pnpm seed:export` writes them to `apps/server/seed/` from the current data (the most recently edited trip, or `--trip <id|title>`). It never includes API keys or a trip's export passphrase. The seed is applied once per data folder: it adds trips that are not there yet and fills settings that are not set, never overwrites, and does not come back after you delete the trip.

@@ -23,13 +23,20 @@ export const SettingsSchema = z.object({
   // The free OSM routers are the default; Geoapify / openrouteservice are optional upgrades that need a key.
   routerForCar: ProviderEnum.default('osrm'),
   routerForWalk: ProviderEnum.default('valhalla'),
-  routerForHike: ProviderEnum.default('valhalla')
+  routerForHike: ProviderEnum.default('valhalla'),
+  // Publishing to Cloudflare Pages. The account id is optional: it is looked up from the token when empty.
+  cloudflareToken: z.string().default(''),
+  cloudflareAccountId: z.string().default('')
 })
 export type Settings = z.infer<typeof SettingsSchema>
 
-export const SECRET_KEYS = ['geoapifyKey', 'orsKey'] as const
-/** Settings that are safe to copy between installs (everything except API keys). */
-export const PORTABLE_SETTING_KEYS = Object.keys(SettingsSchema.shape).filter((k) => !(SECRET_KEYS as readonly string[]).includes(k)) as (keyof Settings)[]
+export const SECRET_KEYS = ['geoapifyKey', 'orsKey', 'cloudflareToken'] as const
+/** Tied to one person's accounts, so never copied into a seed (and so never bundled into the app). */
+const PRIVATE_KEYS = [...SECRET_KEYS, 'cloudflareAccountId'] as const
+/** Settings that are safe to copy between installs (everything except API keys and account ids). */
+export const PORTABLE_SETTING_KEYS = Object.keys(SettingsSchema.shape).filter((k) => !(PRIVATE_KEYS as readonly string[]).includes(k)) as (keyof Settings)[]
+/** The same list as a zod mask, for parsing a seed. */
+export const PRIVATE_SETTING_MASK = Object.fromEntries(PRIVATE_KEYS.map((k) => [k, true])) as Record<(typeof PRIVATE_KEYS)[number], true>
 
 export function loadSettings(db: Db, secrets: SecretStore): Settings {
   const raw: Record<string, unknown> = {}
@@ -50,5 +57,8 @@ export function saveSettings(db: Db, secrets: SecretStore, patch: Partial<Settin
 
 /** For the editor: never send key values back, just whether they are set. */
 export function publicSettings(s: Settings) {
-  return { ...s, geoapifyKey: '', orsKey: '', hasGeoapifyKey: !!s.geoapifyKey, hasOrsKey: !!s.orsKey }
+  return {
+    ...s, geoapifyKey: '', orsKey: '', cloudflareToken: '',
+    hasGeoapifyKey: !!s.geoapifyKey, hasOrsKey: !!s.orsKey, hasCloudflareToken: !!s.cloudflareToken
+  }
 }

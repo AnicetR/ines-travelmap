@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { z } from 'zod'
 import { TripSchema, type Trip } from '@tms/shared'
 import { getTrip, listTrips, saveTrip, settingGet, settingSet, type Db } from './db'
-import { PORTABLE_SETTING_KEYS, SettingsSchema, plainSecretStore, loadSettings } from './settings'
+import { PORTABLE_SETTING_KEYS, PRIVATE_SETTING_MASK, SettingsSchema, plainSecretStore, loadSettings } from './settings'
 import { usedPhotoIds } from './exporter'
 
 /**
@@ -64,7 +64,7 @@ export function applySeed(db: Db, seedDir: string, photosDir: string): SeedResul
   if (settingGet(db, MARKER) !== undefined) return { applied: false, trips: 0, settings: 0, reason: 'already applied' }
 
   const seed = SeedSchema.parse(JSON.parse(readFileSync(file, 'utf8')))
-  const portable = SettingsSchema.omit({ geoapifyKey: true, orsKey: true }).partial().strict()
+  const portable = SettingsSchema.omit(PRIVATE_SETTING_MASK).partial().strict()
   const settings = portable.parse(seed.settings) as Record<string, unknown>
 
   let nSettings = 0

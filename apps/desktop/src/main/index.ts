@@ -27,6 +27,13 @@ function assetDir(name: 'viewer' | 'editor'): string {
   return resolve(here, `../../../${name}/dist`)
 }
 
+/** The seed (first-run trips and settings) is bundled next to the builds; in the repo it sits in apps/server/seed. */
+function seedDir(): string {
+  const packaged = join(process.resourcesPath ?? '', 'seed')
+  if (app.isPackaged && existsSync(packaged)) return packaged
+  return resolve(here, '../../../server/seed')
+}
+
 let port = 0
 async function createWindow() {
   const editorUrl = process.env.TMS_EDITOR_URL
@@ -47,7 +54,7 @@ app.whenReady().then(async () => {
   const dataDir = join(app.getPath('userData'), 'data')
   const srv = await startServer({
     dataDir, token, port: 0, secrets,
-    viewerDist: assetDir('viewer'), editorDist: assetDir('editor'),
+    viewerDist: assetDir('viewer'), editorDist: assetDir('editor'), seedDir: seedDir(),
     corsOrigins: process.env.TMS_EDITOR_URL ? [process.env.TMS_EDITOR_URL] : []
   })
   port = srv.port

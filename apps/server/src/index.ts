@@ -4,12 +4,14 @@ import { openDb } from './db'
 import { chmodSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { plainSecretStore, type SecretStore } from './settings'
+import { applySeed } from './seed'
 
 export type { AppType } from './app'
 export { createApp } from './app'
 export { openDb } from './db'
 export { exportTrip } from './exporter'
 export { tools } from './tools'
+export { applySeed, buildSeed, writeSeed } from './seed'
 export { routeOnRails, buildRailQuery } from './providers/train'
 export { buildNearbyQuery, parseNearby } from './providers/nearby'
 
@@ -21,12 +23,22 @@ export interface StartOptions {
   port?: number
   secrets?: SecretStore
   corsOrigins?: string[]
+  /** Folder with seed.json (and photos/) applied once, the first time this data folder is used. */
+  seedDir?: string
 }
 
 /** Starts the server on 127.0.0.1. port 0 → random free port. */
 export function startServer(o: StartOptions): Promise<{ port: number; close: () => void }> {
+  const db = openDb(o.dataDir)
+  if (o.seedDir) {
+    try {
+      const r = applySeed(db, o.seedDir, join(o.dataDir, 'photos'))
+      if (r.applied) console.log(`Seeded ${r.trips} trip(s) and ${r.settings} setting(s) from ${o.seedDir}`)
+    } catch (e) { console.warn(`Seed ignored: ${(e as Error).message}`) }
+  }
   const ctx: AppContext = {
-    db: openDb(o.dataDir), dataDir: o.dataDir, token: o.token, secrets: o.secrets ?? plainSecretStore,
+    db,
+    dataDir: o.dataDir, token: o.token, secrets: o.secrets ?? plainSecretStore,
     viewerDist: o.viewerDist, editorDist: o.editorDist, corsOrigins: o.corsOrigins
   }
   const app = createApp(ctx)

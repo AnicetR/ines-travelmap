@@ -27,7 +27,9 @@ export const SettingsSchema = z.object({
 })
 export type Settings = z.infer<typeof SettingsSchema>
 
-const SECRET_KEYS = ['geoapifyKey', 'orsKey'] as const
+export const SECRET_KEYS = ['geoapifyKey', 'orsKey'] as const
+/** Settings that are safe to copy between installs (everything except API keys). */
+export const PORTABLE_SETTING_KEYS = Object.keys(SettingsSchema.shape).filter((k) => !(SECRET_KEYS as readonly string[]).includes(k)) as (keyof Settings)[]
 
 export function loadSettings(db: Db, secrets: SecretStore): Settings {
   const raw: Record<string, unknown> = {}

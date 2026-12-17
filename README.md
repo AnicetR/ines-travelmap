@@ -25,6 +25,12 @@ Search covers more than hotels: train and tram stations, bus stops and terminals
 
 Routing needs no key. Car legs use OSRM and walks and hikes use Valhalla, both on the free FOSSGIS servers behind openstreetmap.org, with hike elevation from Open-Meteo and trains from Overpass. Requests to the FOSSGIS servers go through one queue that waits 1.5 s between requests (`apps/server/src/providers/throttle.ts`), so re-routing several legs takes a moment. Geoapify and openrouteservice stay available as optional upgrades in **Settings**. If every router fails, a leg falls back to a straight line.
 
+## Seed (what a new install starts with)
+
+A fresh data folder starts with a trip and your router and server settings, so the app opens ready to use. `pnpm seed:export` writes them to `apps/server/seed/` from the current data (the most recently edited trip, or `--trip <id|title>`). It never includes API keys or a trip's export passphrase. The seed is applied once per data folder: it adds trips that are not there yet and fills settings that are not set, never overwrites, and does not come back after you delete the trip.
+
+`pnpm --filter @tms/desktop dist` bundles the seed into the app and stops with a message if none has been exported. The seed folder is git-ignored because it holds a real trip and this repository is public. The dev server (`pnpm dev:server`) and `pnpm dev:desktop` use it too when their data folder is new.
+
 ## MCP server
 
 `apps/mcp` is an MCP server (stdio) that lets an AI assistant use the app's own features: list, read and create trips, add days, places and legs, route a leg with the free routers, search places in English or Japanese, and export. It does not parse any file format: an assistant that reads a KML, GPX or itinerary itself builds the trip with these tools (`add_leg` accepts a `custom` geometry, so a path read from a file is kept exactly as given).

@@ -6,6 +6,7 @@ const root = resolve(import.meta.dirname, '../../..')
 const { port } = await startServer({
   dataDir: resolve(root, '.data'),
   viewerDist: resolve(root, 'apps/viewer/dist'),
+  seedDir: resolve(root, 'apps/server/seed'),
   token: 'dev',
   port: 8787
 })

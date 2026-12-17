@@ -10,7 +10,8 @@
     "dev:editor": "pnpm --filter @tms/editor dev",
     "dev:desktop": "pnpm --filter @tms/desktop dev",
     "test": "vitest run",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "seed:export": "pnpm --filter @tms/server seed:export"
   },
   "devDependencies": {
     "tsx": "^4.23.16",

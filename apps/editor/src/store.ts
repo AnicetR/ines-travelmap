@@ -63,9 +63,42 @@ export const useStudio = defineStore('studio', () => {
     selection.value = { kind: 'trip' }
     activeDayId.value = t.days[0]?.id ?? null
     saveState.value = 'saved'
+    serverStamp = t.updatedAt
+    startWatching(id)
     queueMicrotask(() => { skipHistory = false })
   }
-  function closeTrip() { flushSave(); trip.value = null; refreshTrips() }
+  function closeTrip() { flushSave(); stopWatching(); trip.value = null; refreshTrips() }
+
+  // ---- changes made outside the editor (MCP tools) ----
+  let serverStamp = ''
+  let poller: ReturnType<typeof setInterval> | undefined
+  function stopWatching() { clearInterval(poller); poller = undefined }
+  function startWatching(id: string) {
+    stopWatching()
+    poller = setInterval(async () => {
+      if (!trip.value || trip.value.id !== id || saveState.value !== 'saved') return
+      try {
+        const row = (await listTrips()).find((t) => t.id === id)
+        if (row && row.updatedAt !== serverStamp && saveState.value === 'saved') await reloadFromServer('Trip updated from outside the editor.')
+      } catch { /* server briefly unavailable */ }
+    }, 2000)
+  }
+  async function reloadFromServer(message: string) {
+    if (!trip.value) return
+    const sel = selection.value, day = activeDayId.value
+    const t = TripSchema.parse(await json(await api.api.trips[':id'].$get({ param: { id: trip.value.id } })))
+    skipHistory = true
+    trip.value = t
+    lastSnapshot = JSON.stringify(t)
+    serverStamp = t.updatedAt
+    activeDayId.value = t.days.some((d) => d.id === day) ? day : t.days[0]?.id ?? null
+    const exists = sel.kind === 'trip' || (sel.kind === 'day' && t.days.some((d) => d.id === sel.id)) ||
+      (sel.kind === 'place' && placeMap.value.has(sel.id)) || (sel.kind === 'leg' && !!findLeg(sel.id))
+    if (!exists) selection.value = { kind: 'trip' }
+    saveState.value = 'saved'
+    say(message)
+    queueMicrotask(() => { skipHistory = false })
+  }
 
   // ---- autosave + history ----
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -74,8 +107,10 @@ export const useStudio = defineStore('studio', () => {
     if (!trip.value) return
     saveState.value = 'saving'
     try {
-      const r = await api.api.trips[':id'].$put({ param: { id: trip.value.id }, json: trip.value })
+      const r = await api.api.trips[':id'].$put({ param: { id: trip.value.id }, json: trip.value }, { headers: { 'x-base-updated-at': serverStamp } })
+      if (r.status === 409) { await reloadFromServer('Trip was changed elsewhere, so your last edit was not saved. Reloaded the latest version.'); return }
       if (!r.ok) throw new Error('save failed')
+      serverStamp = ((await r.json()) as { updatedAt: string }).updatedAt
       saveState.value = 'saved'
     } catch { saveState.value = 'error' }
   }
@@ -257,7 +292,26 @@ export const useStudio = defineStore('studio', () => {
     const l = findLeg(id)
     if (!l) return
     l.mode = mode
+    // Geometry that came from a file or was drawn by hand is the user's; only router/straight paths are recomputed.
+    if (['imported', 'gpx', 'drawn'].includes(l.path.source)) {
+      if (mode !== 'hike' && mode !== 'walk') { l.ascentM = undefined; l.descentM = undefined; l.durationS = undefined }
+      return
+    }
     void rerouteLeg(id)
+  }
+
+  const BY_DESIGN_STRAIGHT: LegMode[] = ['ferry', 'cablecar', 'flight']
+  /** Routes every leg that is still a straight line (all days, or one day), one after another through the server's throttle. */
+  async function routeUnrouted(dayId?: string) {
+    const legs = (trip.value?.days ?? []).filter((d) => !dayId || d.id === dayId)
+      .flatMap((d) => d.items.flatMap((it) => (it.type === 'leg' ? [it.leg] : [])))
+      .filter((l) => l.path.source === 'straight' && !BY_DESIGN_STRAIGHT.includes(l.mode))
+    if (!legs.length) { say('No straight legs to route.'); return }
+    for (let i = 0; i < legs.length; i++) {
+      say(`Routing ${i + 1}/${legs.length}…`)
+      await rerouteLeg(legs[i].id)
+    }
+    say(`Routed ${legs.length} leg${legs.length > 1 ? 's' : ''}.`)
   }
 
   function setDrawn(id: string, coords: Coord[]) {
@@ -298,6 +352,6 @@ export const useStudio = defineStore('studio', () => {
     canUndo, canRedo, placeMap, selectedPlace, selectedLeg,
     refreshTrips, createTrip, duplicateTrip, deleteTrip, openTrip, closeTrip, flushSave, undo, redo, say,
     addDay, removeDay, moveDay, newPlace, addPlaceToDay, updatePlace, removePlace, removeItem, movePlaceCoord,
-    addLeg, rerouteLeg, rerouteSoon, setLegMode, setDrawn, importGpx, findLeg, dayOfLeg
+    addLeg, rerouteLeg, routeUnrouted, rerouteSoon, setLegMode, setDrawn, importGpx, findLeg, dayOfLeg
   }
 })

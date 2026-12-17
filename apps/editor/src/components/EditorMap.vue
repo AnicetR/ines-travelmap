@@ -188,6 +188,11 @@ watch(() => ui.drawing, syncHandles)
 watch(() => [ui.nearbyResults, ui.nearbySelected], syncNearby)
 watch(() => ui.flyTarget, (t) => { if (t && map) map.easeTo({ center: t.coord, zoom: t.zoom ?? Math.max(map.getZoom(), 13), duration: 600 }) })
 watch(() => s.selection, (sel) => {
+  if (sel.kind === 'leg' && map) {
+    const l = s.findLeg(sel.id)
+    const b = l && bbox(l.path.coords)
+    if (b) map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: { top: 80, bottom: 80, left: 80, right: 80 }, duration: 600, maxZoom: 15 })
+  }
   if (sel.kind === 'place') { const p = s.placeMap.get(sel.id); if (p && map && !map.getBounds().contains(p.coord)) map.easeTo({ center: p.coord, duration: 500 }) }
 })
 

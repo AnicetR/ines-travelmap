@@ -141,6 +141,7 @@ void dayOfSel
         <figure v-if="day.coverPhotoId"><img :src="photoSrc(day.coverPhotoId)" alt="" /><button @click="day.coverPhotoId = undefined">×</button></figure>
         <label class="drop">+ Choose<input type="file" accept="image/*" hidden @change="pickSingle($event, (id) => (day!.coverPhotoId = id))" /></label>
       </div>
+      <button class="btn small" :disabled="s.routing > 0" @click="s.routeUnrouted(day!.id)">Route straight legs of this day</button>
       <button class="btn ghost danger" @click="deleteDay">Delete day</button>
     </template>
 
@@ -154,6 +155,8 @@ void dayOfSel
         <label>Button label<input :value="s.trip!.cta?.label" placeholder="View Quote" @input="s.trip!.cta = { label: ($event.target as HTMLInputElement).value, url: s.trip!.cta?.url ?? '' }" /></label>
         <label>Button link<input :value="s.trip!.cta?.url" placeholder="https://" @input="s.trip!.cta = { label: s.trip!.cta?.label ?? 'View Quote', url: ($event.target as HTMLInputElement).value }" /></label>
       </div>
+      <h4>Routes</h4>
+      <button class="btn small" :disabled="s.routing > 0" @click="s.routeUnrouted()">Route all straight legs</button>
       <h4>Hero photo</h4>
       <div class="photos">
         <figure v-if="s.trip!.heroPhotoId"><img :src="photoSrc(s.trip!.heroPhotoId)" alt="" /><button @click="s.trip!.heroPhotoId = undefined">×</button></figure>

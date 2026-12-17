@@ -1,12 +1,15 @@
 import { serve } from '@hono/node-server'
 import { createApp, type AppContext } from './app'
 import { openDb } from './db'
+import { chmodSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { plainSecretStore, type SecretStore } from './settings'
 
 export type { AppType } from './app'
 export { createApp } from './app'
 export { openDb } from './db'
 export { exportTrip } from './exporter'
+export { tools } from './tools'
 export { routeOnRails, buildRailQuery } from './providers/train'
 export { buildNearbyQuery, parseNearby } from './providers/nearby'
 
@@ -28,7 +31,12 @@ export function startServer(o: StartOptions): Promise<{ port: number; close: () 
   }
   const app = createApp(ctx)
   return new Promise((resolve) => {
-    const server = serve({ fetch: app.fetch, hostname: '127.0.0.1', port: o.port ?? 0 }, (info) =>
-      resolve({ port: info.port, close: () => server.close() }))
+    const server = serve({ fetch: app.fetch, hostname: '127.0.0.1', port: o.port ?? 0 }, (info) => {
+      // Lets the stdio MCP server find this running app. Readable by the current user only.
+      const file = join(o.dataDir, 'connection.json')
+      writeFileSync(file, JSON.stringify({ port: info.port, token: o.token, pid: process.pid, startedAt: new Date().toISOString() }), { mode: 0o600 })
+      chmodSync(file, 0o600)
+      resolve({ port: info.port, close: () => { rmSync(file, { force: true }); server.close() } })
+    })
   })
 }

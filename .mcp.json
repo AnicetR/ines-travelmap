@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "trip-map-studio": {
+      "command": "pnpm",
+      "args": ["--silent", "--filter", "@tms/mcp", "exec", "tsx", "src/index.ts"]
+    }
+  }
+}

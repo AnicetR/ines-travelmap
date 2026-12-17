@@ -5,6 +5,9 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { startServer } from '@tms/server'
 
+// A stable data folder, so the MCP server can find connection.json (see apps/mcp).
+app.setPath('userData', join(app.getPath('appData'), 'Trip Map Studio'))
+
 const here = dirname(fileURLToPath(import.meta.url))
 const token = randomBytes(24).toString('hex')
 

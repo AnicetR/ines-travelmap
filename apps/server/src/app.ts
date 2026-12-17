@@ -18,6 +18,8 @@ import { NEARBY_CATEGORIES, nearby, type NearbyCategory } from './providers/near
 import { routeLeg } from './providers/router'
 import { overpass } from './providers/overpass'
 import { exportTrip } from './exporter'
+import { zodToJsonSchema } from 'zod-to-json-schema'
+import { outline, tools, toolsByName, type ToolCtx } from './tools'
 
 export interface AppContext {
   db: Db
@@ -61,12 +63,31 @@ export function createApp(ctx: AppContext) {
     return res
   }
 
+  const toolCtx: ToolCtx = {
+    db: ctx.db, settings, overpass: cachedOverpass, photosDir, exportsDir, viewerDist: ctx.viewerDist
+  }
+
   const authed = new Hono()
     .use('*', async (c, next) => {
       const t = c.req.header('x-tms-token') ?? c.req.query('token') ?? getCookie(c, 'tms')
       if (t !== ctx.token) return c.json({ error: 'unauthorized' }, 401)
       if (c.req.query('token')) setCookie(c, 'tms', ctx.token, { sameSite: 'Strict', path: '/', httpOnly: true })
       await next()
+    })
+
+    // ---------- MCP tools (the stdio MCP server in apps/mcp forwards to these) ----------
+    .get('/api/tools', (c) =>
+      c.json(tools.map((t) => ({ name: t.name, description: t.description, inputSchema: zodToJsonSchema(t.input, { $refStrategy: 'none' }) }))))
+    .post('/api/tools/:name', async (c) => {
+      const t = toolsByName.get(c.req.param('name'))
+      if (!t) return c.json({ error: `Unknown tool "${c.req.param('name')}"` }, 404)
+      const parsed = t.input.safeParse(await c.req.json().catch(() => ({})))
+      if (!parsed.success) return c.json({ error: parsed.error.issues.map((i) => `${i.path.join('.') || 'arguments'}: ${i.message}`).join('; ') }, 400)
+      try {
+        return c.json({ result: await t.run(parsed.data, toolCtx) })
+      } catch (e) {
+        return c.json({ error: (e as Error).message }, 400)
+      }
     })
 
     // ---------- trips ----------
@@ -84,6 +105,10 @@ export function createApp(ctx: AppContext) {
     .put('/api/trips/:id', zValidator('json', TripSchema), (c) => {
       const t = c.req.valid('json')
       if (t.id !== c.req.param('id')) return c.json({ error: 'id mismatch' }, 400)
+      // The editor sends the version it last saw; if the trip changed meanwhile (e.g. through the MCP tools), refuse to overwrite it.
+      const base = c.req.header('x-base-updated-at')
+      const current = getTrip(ctx.db, t.id)
+      if (base && current && current.updatedAt !== base) return c.json({ error: 'trip changed elsewhere', updatedAt: current.updatedAt }, 409)
       return c.json({ ok: true as const, updatedAt: saveTrip(ctx.db, t).updatedAt })
     })
     .delete('/api/trips/:id', (c) => {
@@ -215,7 +240,7 @@ export function createApp(ctx: AppContext) {
   const app = new Hono()
   app.use('*', cors({
     origin: (o) => (ctx.corsOrigins ?? []).includes(o) || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(o) ? o : '',
-    allowHeaders: ['x-tms-token', 'content-type']
+    allowHeaders: ['x-tms-token', 'content-type', 'x-base-updated-at']
   }))
   app.get('/health', (c) => c.json({ ok: true }))
   const routes = app.route('/', authed)
@@ -229,4 +254,5 @@ export function createApp(ctx: AppContext) {
   return routes
 }
 
+void outline
 export type AppType = ReturnType<typeof createApp>

@@ -1,0 +1,10 @@
+{
+  "name": "@tms/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": { "trip-map-studio-mcp": "src/index.ts" },
+  "scripts": { "start": "tsx src/index.ts", "typecheck": "tsc -p . --noEmit" },
+  "dependencies": { "@modelcontextprotocol/sdk": "^1.12.0" },
+  "devDependencies": { "@types/node": "^22.0.0", "tsx": "^4.19.0" }
+}

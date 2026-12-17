@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { googleMapsUrl, kindColors, kindLabels, type Place } from '@tms/shared'
+import { kindColors, kindLabels, placeMapsUrl, type Place } from '@tms/shared'
 import { photoUrl } from '../state'
 import { md } from '../md'
 
 const props = defineProps<{ place: Place }>()
 defineEmits<{ close: [] }>()
 
-const maps = computed(() => props.place.googleMapsUrl || googleMapsUrl(props.place.name))
+const maps = computed(() => placeMapsUrl(props.place))
 const html = computed(() => md(props.place.description))
-const web = computed(() => props.place.website?.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))
 </script>
 
 <template>
@@ -29,8 +28,6 @@ const web = computed(() => props.place.website?.replace(/^https?:\/\/(www\.)?/, 
       <p v-if="place.address" class="meta">{{ place.address }}</p>
       <div class="actions">
         <a class="btn" :href="maps" target="_blank" rel="noopener">Open in Google Maps</a>
-        <a v-if="place.website" class="btn ghost" :href="place.website" target="_blank" rel="noopener">{{ web }}</a>
-        <a v-if="place.phone" class="btn ghost" :href="`tel:${place.phone.replace(/\s/g, '')}`">{{ place.phone }}</a>
       </div>
     </div>
   </article>

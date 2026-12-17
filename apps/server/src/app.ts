@@ -7,12 +7,13 @@ import sharp from 'sharp'
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, normalize } from 'node:path'
 import {
-  LegModeSchema, LngLatSchema, StatsDisplaySchema, TripSchema, hideStats, makeAccess, parseGpx, ascentDescent, hikeDurationS, pathDistance,
+  LegModeSchema, LngLatSchema, StatsDisplaySchema, TripSchema, forVisitors, makeAccess, parseGpx, ascentDescent, hikeDurationS, pathDistance,
   type Trip
 } from '@tms/shared'
 import { cacheGet, cacheSet, deleteTrip, getTrip, listTrips, saveTrip, type Db } from './db'
 import { SettingsSchema, loadSettings, publicSettings, saveSettings, type SecretStore } from './settings'
 import { searchPlaces } from './providers/photon'
+import { chromeRender, fetchPhoto, findChrome, importFromGoogleMaps, type Render } from './providers/gmaps'
 import { NEARBY_CATEGORIES, isCategory, nearby, searchByType } from './providers/nearby'
 import { routeLeg } from './providers/router'
 import { overpass } from './providers/overpass'
@@ -31,6 +32,8 @@ export interface AppContext {
   editorDist?: string
   /** Allowed browser origins for the editor (dev server). */
   corsOrigins?: string[]
+  /** Renders a Google Maps page for the link importer; defaults to headless Chrome. Tests pass a stub. */
+  mapsRender?: Render
 }
 
 const MIME: Record<string, string> = {
@@ -56,6 +59,17 @@ export function createApp(ctx: AppContext) {
   mkdirSync(photosDir, { recursive: true })
   mkdirSync(exportsDir, { recursive: true })
   const settings = () => loadSettings(ctx.db, ctx.secrets)
+
+  /** Same pipeline for every photo: upright, at most 2000 px, WebP. */
+  const savePhoto = async (data: Buffer) => {
+    const id = nanoid(16)
+    await sharp(data)
+      .rotate()
+      .resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 80 })
+      .toFile(join(photosDir, `${id}.webp`))
+    return id
+  }
 
   const cachedOverpass = async (q: string) => {
     const url = settings().overpassUrl
@@ -158,18 +172,32 @@ export function createApp(ctx: AppContext) {
       const body = await c.req.parseBody()
       const file = body['file']
       if (!(file instanceof File)) return c.json({ error: 'no file' }, 400)
-      const id = nanoid(16)
-      await sharp(Buffer.from(await file.arrayBuffer()))
-        .rotate()
-        .resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true })
-        .webp({ quality: 80 })
-        .toFile(join(photosDir, `${id}.webp`))
-      return c.json({ id })
+      return c.json({ id: await savePhoto(Buffer.from(await file.arrayBuffer())) })
     })
     .get('/photos/:file', (c) => {
       const f = c.req.param('file')
       if (!/^[\w-]+\.webp$/.test(f)) return c.notFound()
       return serveFile(photosDir, f) ?? c.notFound()
+    })
+
+    // ---------- import a place from a Google Maps link (internal tool: it reads the page in a headless Chrome) ----------
+    .post('/api/gmaps/import', zValidator('json', z.object({ url: z.string().min(1).max(10_000) })), async (c) => {
+      let render = ctx.mapsRender
+      if (!render) {
+        const chrome = findChrome()
+        if (!chrome) return c.json({ ok: false as const, error: 'Importing from Google Maps needs Google Chrome (or Edge, Chromium, Brave) on this computer. Install one, or set TMS_CHROME to its path.' }, 400)
+        render = chromeRender(chrome)
+      }
+      try {
+        const place = await importFromGoogleMaps(c.req.valid('json').url, { render })
+        let photoId: string | undefined
+        const photo = place.photoUrl ? await fetchPhoto(place.photoUrl) : undefined
+        if (photo) { try { photoId = await savePhoto(photo) } catch { /* not an image sharp can read: keep the text */ } }
+        const { photoUrl, ...rest } = place
+        return c.json({ ok: true as const, place: { ...rest, photoId } })
+      } catch (e) {
+        return c.json({ ok: false as const, error: (e as Error).message }, 400)
+      }
     })
 
     // ---------- places ----------
@@ -294,7 +322,7 @@ export function createApp(ctx: AppContext) {
       if (rel === 'trip.json' || rel === 'access.json') {
         const t = getTrip(ctx.db, id)
         if (!t) return c.notFound()
-        const { password, ...rest } = hideStats(t)
+        const { password, ...rest } = forVisitors(t)
         if (rel === 'access.json') return password ? c.json(makeAccess(password)) : c.notFound()
         return c.json(rest)
       }

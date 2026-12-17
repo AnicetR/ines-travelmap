@@ -43,6 +43,14 @@ async function addHit(h: Hit) {
   q.value = ''
   hits.value = []
 }
+/** Adds the search result as an independent marker: no leg is drawn to it. */
+function addHitAsMarker(h: Hit) {
+  const place = s.newPlace(h.kind, h.name, h.coord, { nameLocal: h.nameLocal, address: h.address, osmRef: h.osmRef })
+  s.addMarkerToDay(ensureDay(), place)
+  ui.flyTo(place.coord, 14)
+  q.value = ''
+  hits.value = []
+}
 
 // ---------- drag to reorder ----------
 const dragging = ref<{ day: string; index: number } | null>(null)
@@ -63,7 +71,7 @@ const fromId = ref('')
 const toId = ref('')
 const dayPlaces = computed(() => {
   const out: Place[] = []
-  for (const it of s.activeDay?.items ?? []) if (it.type === 'place') out.push(it.place)
+  for (const it of s.activeDay?.items ?? []) if (it.type === 'place' && !it.place.independent) out.push(it.place)
   return out
 })
 const otherPlaces = computed(() => {
@@ -75,6 +83,11 @@ function addReuse() {
   const p = s.placeMap.get(reuse.value)
   if (p && s.activeDay) s.addPlaceToDay(s.activeDay.id, p)
   reuse.value = ''
+}
+function addMarkerAtCentre() {
+  if (!s.activeDay) return
+  const m = s.newPlace('viewpoint', 'New marker', [...ui.mapCenter] as [number, number])
+  s.addMarkerToDay(s.activeDay.id, m)
 }
 function connect() {
   if (s.activeDay && fromId.value && toId.value && fromId.value !== toId.value) s.addLeg(s.activeDay.id, fromId.value, toId.value, legMode.value)
@@ -111,6 +124,7 @@ function isSel(kind: string, id: string) { return s.selection.kind === kind && (
             <span class="grow"><b>{{ h.name }}</b><span v-if="h.nameLocal" class="local">{{ h.nameLocal }}</span><small>{{ h.address }}</small></span>
             <span class="plus">+</span>
           </button>
+          <button class="as-marker" title="Add as an independent marker: a point of interest that no leg connects to" @click="addHitAsMarker(h)">◦ Marker</button>
         </li>
       </ul>
     </div>
@@ -129,15 +143,15 @@ function isSel(kind: string, id: string) { return s.selection.kind === kind && (
 
       <ol class="items" @dragover.prevent>
         <li v-for="(it, i) in d.items" :key="it.type === 'place' ? it.place.id + i : it.leg.id"
-            :class="{ leg: it.type === 'leg', over: over?.day === d.id && over.index === i }"
+            :class="{ leg: it.type === 'leg', marker: it.type === 'place' && it.place.independent, over: over?.day === d.id && over.index === i }"
             draggable="true"
             @dragstart="dragging = { day: d.id, index: i }"
             @dragover.prevent="over = { day: d.id, index: i }"
             @drop.prevent="drop(d.id, i)"
             @dragend="dragging = null; over = null">
           <button v-if="it.type === 'place'" :class="{ on: isSel('place', it.place.id) }" @click="pick(d.id, { kind: 'place', id: it.place.id })">
-            <span class="dot" :style="{ background: kindColors[it.place.kind] }"></span>
-            <span class="grow">{{ it.place.name }}<span v-if="it.place.nameLocal" class="local inline">{{ it.place.nameLocal }}</span></span>
+            <span class="dot" :class="{ ring: it.place.independent }" :style="{ background: kindColors[it.place.kind], color: kindColors[it.place.kind] }"></span>
+            <span class="grow">{{ it.place.name }}<small v-if="it.place.independent" class="tag">marker</small><span v-if="it.place.nameLocal" class="local inline">{{ it.place.nameLocal }}</span></span>
           </button>
           <button v-else :class="{ on: isSel('leg', it.leg.id) }" @click="pick(d.id, { kind: 'leg', id: it.leg.id })">
             <span class="line" :style="{ borderColor: legStyles[it.leg.mode].color }"></span>
@@ -165,6 +179,7 @@ function isSel(kind: string, id: string) { return s.selection.kind === kind && (
       <div v-if="otherPlaces.length" class="connect">
         <select v-model="reuse" @change="addReuse"><option value="">Reuse a place from another day…</option><option v-for="p in otherPlaces" :key="p.id" :value="p.id">{{ p.name }}</option></select>
       </div>
+      <button class="btn ghost small" title="Drops a marker at the centre of the map, after the selected item. Move it by dragging its pin." @click="addMarkerAtCentre">+ Independent marker</button>
       <label class="btn ghost small file">Import GPX hike<input type="file" accept=".gpx" hidden @change="gpx" /></label>
     </section>
   </div>

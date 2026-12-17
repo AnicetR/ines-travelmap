@@ -203,12 +203,39 @@ export const useStudio = defineStore('studio', () => {
   async function addPlaceToDay(dayId: string, place: Place) {
     const d = trip.value!.days.find((x) => x.id === dayId)
     if (!d) return
-    const last = d.items[d.items.length - 1]
+    // markers sit beside the route, so the stop to connect from is the last item that is not a marker
+    const last = [...d.items].reverse().find((it) => it.type !== 'place' || !it.place.independent)
     d.items.push({ type: 'place', place })
     selection.value = { kind: 'place', id: place.id }
-    if (autoConnect.value && last?.type === 'place' && last.place.id !== place.id) {
+    if (autoConnect.value && !place.independent && last?.type === 'place' && last.place.id !== place.id) {
       await addLeg(dayId, last.place.id, place.id, newLegMode.value)
     }
+  }
+
+  /**
+   * Adds an independent marker: a point of interest with its own photo and description that no leg touches.
+   * It goes right after the selected item of that day (so A1, A2, A3 follow A in order), or at the end.
+   */
+  function addMarkerToDay(dayId: string, marker: Place) {
+    const d = trip.value!.days.find((x) => x.id === dayId)
+    if (!d) return
+    marker.independent = true
+    if (marker.googleMapsUrl === googleMapsUrl(marker.name)) marker.googleMapsUrl = undefined // opens at the GPS coordinates instead
+    const sel = selection.value
+    const at = sel.kind === 'place' || sel.kind === 'leg'
+      ? d.items.findIndex((it) => (it.type === 'place' ? sel.kind === 'place' && it.place.id === sel.id : sel.kind === 'leg' && it.leg.id === sel.id))
+      : -1
+    d.items.splice(at >= 0 ? at + 1 : d.items.length, 0, { type: 'place', place: marker })
+    selection.value = { kind: 'place', id: marker.id }
+  }
+  /** A place that a leg starts or ends at cannot be an independent marker. */
+  function hasLeg(placeId: string): boolean {
+    return (trip.value?.days ?? []).some((d) => d.items.some((it) => it.type === 'leg' && (it.leg.fromPlaceId === placeId || it.leg.toPlaceId === placeId)))
+  }
+  function setIndependent(id: string, on: boolean) {
+    if (on && hasLeg(id)) { say('A leg starts or ends here, so it cannot be a marker. Remove the leg first.', 'warn'); return }
+    const p = placeMap.value.get(id)
+    updatePlace(id, { independent: on || undefined, ...(on && p?.googleMapsUrl === googleMapsUrl(p.name) ? { googleMapsUrl: undefined } : {}) })
   }
   function updatePlace(id: string, patch: Partial<Place>) {
     for (const d of trip.value!.days) for (const it of d.items) if (it.type === 'place' && it.place.id === id) Object.assign(it.place, patch)
@@ -237,7 +264,7 @@ export const useStudio = defineStore('studio', () => {
   async function addLeg(dayId: string, fromId: string, toId: string, mode: LegMode) {
     const d = trip.value!.days.find((x) => x.id === dayId)
     const from = placeMap.value.get(fromId), to = placeMap.value.get(toId)
-    if (!d || !from || !to) return
+    if (!d || !from || !to || from.independent || to.independent) return
     const leg: Leg = {
       id: nanoid(10), mode, fromPlaceId: fromId, toPlaceId: toId, via: [],
       path: { source: 'straight', coords: [from.coord, to.coord], inputHash: '' }, distanceM: pathDistance([from.coord, to.coord] as Coord[])
@@ -351,7 +378,7 @@ export const useStudio = defineStore('studio', () => {
     trips, trip, selection, activeDayId, activeDay, saveState, toast, newLegMode, autoConnect, routing,
     canUndo, canRedo, placeMap, selectedPlace, selectedLeg,
     refreshTrips, createTrip, duplicateTrip, deleteTrip, openTrip, closeTrip, flushSave, undo, redo, say,
-    addDay, removeDay, moveDay, newPlace, addPlaceToDay, updatePlace, removePlace, removeItem, movePlaceCoord,
+    addDay, removeDay, moveDay, newPlace, addPlaceToDay, addMarkerToDay, setIndependent, hasLeg, updatePlace, removePlace, removeItem, movePlaceCoord,
     addLeg, rerouteLeg, routeUnrouted, rerouteSoon, setLegMode, setDrawn, importGpx, findLeg, dayOfLeg
   }
 })

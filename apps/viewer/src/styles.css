@@ -146,3 +146,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .local-name { margin: -2px 28px 8px 0; color: var(--ink-soft); font-size: 14px; }
 .stops .local { margin-left: 8px; color: var(--ink-soft); font-weight: 400; font-size: 12.5px; }
 html:lang(ja), [lang='ja'] { font-family: var(--sans), 'Hiragino Sans', 'Yu Gothic', 'Noto Sans JP', sans-serif; }
+
+/* independent markers: sights along a route, smaller than a stop */
+.pin-btn.marker { width: 28px; height: 28px; }
+.pin-btn.marker .pin { width: 28px; height: 28px; transform-origin: 50% 50%; }
+.stops li.marker button { padding-left: 22px; }
+.stops li.marker .t { font-weight: 400; font-size: 13px; }
+.stops .dot.ring { background: #fff !important; border: 2.5px solid currentColor; box-sizing: border-box; }

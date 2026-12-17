@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import {
-  LEG_MODES, PLACE_KINDS, formatDistance, formatDuration, googleMapsUrl, kindLabels, legStyles, modeIcon,
+  LEG_MODES, PLACE_KINDS, formatDistance, formatDuration, googleMapsCoordUrl, googleMapsUrl, haversine, kindLabels, legStyles, modeIcon, parseGoogleMapsUrl,
   type LegMode, type PlaceKind
 } from '@tms/shared'
-import { photoSrc, uploadPhoto } from '../api'
+import { api, photoSrc, uploadPhoto } from '../api'
 import { useStudio } from '../store'
 import { useUi } from '../ui'
 
@@ -48,7 +48,65 @@ function removePhoto(id: string) {
 function setName(v: string) {
   const p = place.value!
   const wasAuto = !p.googleMapsUrl || p.googleMapsUrl === googleMapsUrl(p.name)
-  s.updatePlace(p.id, { name: v, ...(wasAuto ? { googleMapsUrl: googleMapsUrl(v) } : {}) })
+  s.updatePlace(p.id, { name: v, ...(wasAuto && !p.independent ? { googleMapsUrl: googleMapsUrl(v) } : {}) })
+}
+// ---- Google Maps: open the point, paste the place link back, fill the form ----
+const mapsLink = ref('')
+const importing = ref(false)
+/** Names the editor gives to places and markers nobody has named yet: Google's name replaces these, never a name someone typed. */
+const PLACEHOLDER_NAMES = new Set(['New place', 'New marker', 'Trail start', 'Trail end', ''])
+
+async function importMapsLink() {
+  const p = place.value
+  const url = mapsLink.value.trim()
+  if (!p || !url || importing.value) return
+  if (!parseGoogleMapsUrl(url)) { s.say('That is not a Google Maps link. Select the place on Google Maps, then copy the address bar.', 'warn'); return }
+  importing.value = true
+  s.say('Reading the place on Google Maps… (a few seconds)')
+  try {
+    const r = await api.api.gmaps.import.$post({ json: { url } })
+    const body = (await r.json().catch(() => ({}))) as any
+    if (!body.ok) {
+      if (body.error) throw new Error(body.error)
+      // No message from the importer: the request never reached it (an older server without this route, a bad request, a crash).
+      throw new Error(r.status === 404
+        ? 'This app’s server is older than the editor and cannot import from Google Maps yet. Quit and restart Trip Map Studio.'
+        : `Google Maps import failed (the server answered ${r.status}${body.error?.message ? `: ${body.error.message}` : ''}). Check the server log.`)
+    }
+    const m = body.place as {
+      name?: string; nameLocal?: string; address?: string; phone?: string; website?: string; kind: PlaceKind; coord?: [number, number]; url: string; photoId?: string
+    }
+    const renamed = PLACEHOLDER_NAMES.has(p.name.trim())
+    const patch: Record<string, unknown> = { googleMapsUrl: m.url }
+    const filled: string[] = []
+    const fill = (key: 'nameLocal' | 'address' | 'phone' | 'website', label: string) => {
+      if (m[key] && !p[key]) { patch[key] = m[key]; filled.push(label) }
+    }
+    if (renamed && m.name) { patch.name = m.name; filled.push('name') }
+    if (m.kind !== 'custom' && (p.kind === 'custom' || renamed)) { patch.kind = m.kind; filled.push('kind') }
+    fill('nameLocal', 'local name'); fill('address', 'address'); fill('phone', 'phone'); fill('website', 'website')
+    if (m.photoId) { patch.photoIds = [...p.photoIds, m.photoId]; filled.push('photo') }
+    s.updatePlace(p.id, patch as any)
+    mapsLink.value = ''
+    const far = m.coord ? haversine(m.coord, p.coord) : 0
+    s.say(
+      `Google Maps: “${m.name ?? p.name}” linked${filled.length ? `, filled ${filled.join(', ')}` : ''}.` +
+        (far > 300 ? ` The Google pin is ${far >= 1000 ? (far / 1000).toFixed(1) + ' km' : Math.round(far) + ' m'} from this marker: check it is the right place.` : ''),
+      far > 300 ? 'warn' : 'info'
+    )
+  } catch (e) {
+    s.say((e as Error).message, 'warn')
+  } finally {
+    importing.value = false
+  }
+}
+/** Pasting a Maps link imports at once; anything else is just text until Import is pressed. */
+function onMapsPaste(e: ClipboardEvent) {
+  const t = e.clipboardData?.getData('text') ?? ''
+  if (!parseGoogleMapsUrl(t)) return
+  e.preventDefault()
+  mapsLink.value = t.trim()
+  void importMapsLink()
 }
 function removeSelected() {
   if (place.value && s.activeDayId && confirm(`Remove “${place.value.name}” from this day?`)) s.removeItem(s.activeDayId, place.value.id)
@@ -67,7 +125,6 @@ function straighten() {
   l.path = { source: 'straight', coords: [a.coord, b.coord], inputHash: '' }
   l.distanceM = formatDistanceM(a.coord, b.coord)
 }
-import { haversine } from '@tms/shared'
 const formatDistanceM = (a: [number, number], b: [number, number]) => haversine(a, b)
 const kinds = PLACE_KINDS as readonly PlaceKind[]
 function deleteDay() { if (day.value && confirm('Delete this whole day?')) s.removeDay(day.value.id) }
@@ -78,7 +135,11 @@ void dayOfSel
   <div class="inspector" :class="{ drag: dragOver }" @dragover.prevent="dragOver = true" @dragleave="dragOver = false" @drop.prevent="dropPhotos">
     <!-- PLACE -->
     <template v-if="place">
-      <h3>Place</h3>
+      <h3>{{ place.independent ? 'Independent marker' : 'Place' }}</h3>
+      <label class="check-row" :title="s.hasLeg(place.id) ? 'A leg starts or ends here. Remove it first.' : ''">
+        <input type="checkbox" :checked="!!place.independent" :disabled="!place.independent && s.hasLeg(place.id)" @change="s.setIndependent(place!.id, ($event.target as HTMLInputElement).checked)" />
+        Independent marker <small>(a sight along a route: no leg starts or ends here)</small>
+      </label>
       <label>Name<input :value="place.name" @input="setName(($event.target as HTMLInputElement).value)" /></label>
       <label>Local name <small>(e.g. Japanese, shown beside the name)</small><input :value="place.nameLocal" placeholder="箱根湯本駅" lang="ja" @input="s.updatePlace(place!.id, { nameLocal: ($event.target as HTMLInputElement).value || undefined })" /></label>
       <div class="cols">
@@ -89,12 +150,22 @@ void dayOfSel
       <label>Description <small>(markdown)</small>
         <textarea rows="6" :value="place.description" @input="s.updatePlace(place!.id, { description: ($event.target as HTMLTextAreaElement).value })"></textarea></label>
       <label>Address<input :value="place.address" @input="s.updatePlace(place!.id, { address: ($event.target as HTMLInputElement).value || undefined })" /></label>
+      <label class="check-row"><input type="checkbox" :checked="!place.hideAddress" @change="s.updatePlace(place!.id, { hideAddress: ($event.target as HTMLInputElement).checked ? undefined : true })" /> Show the address on the website <small>(when off, it is removed from the exported trip)</small></label>
       <div class="cols">
         <label>Website<input :value="place.website" placeholder="https://" @input="s.updatePlace(place!.id, { website: ($event.target as HTMLInputElement).value || undefined })" /></label>
         <label>Phone<input :value="place.phone" @input="s.updatePlace(place!.id, { phone: ($event.target as HTMLInputElement).value || undefined })" /></label>
       </div>
-      <label>“Open in Google Maps” link<input :value="place.googleMapsUrl" @input="s.updatePlace(place!.id, { googleMapsUrl: ($event.target as HTMLInputElement).value || undefined })" /></label>
+      <label>“Open in Google Maps” link <small v-if="place.independent">(empty: opens at the GPS coordinates)</small><input :value="place.googleMapsUrl" @input="s.updatePlace(place!.id, { googleMapsUrl: ($event.target as HTMLInputElement).value || undefined })" /></label>
       <p class="hint small">Lat/lng {{ place.coord[1].toFixed(5) }}, {{ place.coord[0].toFixed(5) }} · drag the pin on the map to move it.</p>
+
+      <h4>Google Maps</h4>
+      <a class="btn small ghost" :href="googleMapsCoordUrl(place.coord)" target="_blank" rel="noopener">Open in Google Maps ↗</a>
+      <p class="hint small">Opens this point. Pick the place there (photos, reviews), copy the link and paste it below to fill in this form.</p>
+      <div class="row">
+        <input v-model="mapsLink" class="grow" placeholder="Paste a Google Maps place link" :disabled="importing" @paste="onMapsPaste" @keydown.enter="importMapsLink" />
+        <button class="btn small" :disabled="importing || !mapsLink.trim()" @click="importMapsLink">{{ importing ? 'Reading…' : 'Import' }}</button>
+      </div>
+      <p class="hint small">Fills the empty fields, adds the main photo and sets the “Open in Google Maps” link. Names you typed are kept.</p>
 
       <h4>Photos</h4>
       <div class="photos">

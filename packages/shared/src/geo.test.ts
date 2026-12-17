@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ascentDescent, dayWalkingLabel, formatDistance, formatDuration, haversine, hikeDurationS, parseGpx, pathMidpoint } from './geo'
+import { ascentDescent, dayWalkingLabel, formatDistance, formatDuration, haversine, hikeDurationS, parseGpx, pathMidpoint, googleMapsUrl, placeMapsUrl } from './geo'
 import { buildSampleTrip } from './sample'
 
 describe('geo helpers', () => {
@@ -51,5 +51,17 @@ describe('geo helpers', () => {
     expect(dayWalkingLabel(trip.days[0])).toMatch(/km|m$/)
     expect(dayWalkingLabel(trip.days[0], '10km')).toBe('10km')
     expect(dayWalkingLabel(trip.days[1])).toBeDefined()
+  })
+})
+
+describe('placeMapsUrl', () => {
+  const base = { name: 'Rest stop', coord: [139.123456789, 35.987654321] as [number, number] }
+  it('opens an independent marker at its GPS coordinates, unless a custom link was typed', () => {
+    expect(placeMapsUrl({ ...base, independent: true })).toBe('https://www.google.com/maps/search/?api=1&query=35.987654,139.123457')
+    expect(placeMapsUrl({ ...base, independent: true, googleMapsUrl: googleMapsUrl('Rest stop') })).toContain('query=35.987654,139.123457')
+    expect(placeMapsUrl({ ...base, independent: true, googleMapsUrl: 'https://maps.app.goo.gl/x' })).toBe('https://maps.app.goo.gl/x')
+  })
+  it('keeps searching by name for ordinary places', () => {
+    expect(placeMapsUrl(base)).toBe(googleMapsUrl('Rest stop'))
   })
 })

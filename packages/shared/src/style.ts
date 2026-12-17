@@ -14,29 +14,29 @@ export const theme = {
 } as const
 
 export const kindColors: Record<PlaceKind, string> = {
-  lodging: '#4b4fa8',
-  ryokan: '#7a4f8a',
-  restaurant: '#c66a4a',
-  cafe: '#c66a4a',
-  viewpoint: '#7a9a7e',
-  checkpoint: '#c06a72',
-  station: '#33312e',
-  activity: '#c08a3e',
-  onsen: '#4a8aa8',
-  shrine: '#a34d3d',
-  shop: '#8a6a9a',
-  custom: '#6d6a64',
-  busstop: '#4a5a8a',
-  port: '#3b82b8',
-  airport: '#5a6270',
-  cablecar: '#9a6a9a',
-  taxi: '#a8862e',
-  rental: '#6a7a8a',
-  trailhead: '#8b5e3c',
-  atm: '#6f8a3e',
-  medical: '#c0463e',
-  toilets: '#5f8a8a',
-  info: '#4a8aa8'
+  lodging: '#6b72b8',
+  ryokan: '#9a76a6',
+  restaurant: '#d98a6c',
+  cafe: '#d98a6c',
+  viewpoint: '#8fb094',
+  checkpoint: '#d08a90',
+  station: '#6f7f8c',
+  activity: '#d4a65e',
+  onsen: '#6aa5b8',
+  shrine: '#c27565',
+  shop: '#a98bb5',
+  custom: '#8d8a84',
+  busstop: '#7585ae',
+  port: '#5f9bc6',
+  airport: '#7d8794',
+  cablecar: '#b48ab4',
+  taxi: '#c4a458',
+  rental: '#8797a6',
+  trailhead: '#a47c5c',
+  atm: '#8fa66a',
+  medical: '#d4756d',
+  toilets: '#7fa5a5',
+  info: '#6aa5b8'
 }
 
 /** Lodging-type places get the day number on their pin and are drawn on top. */
@@ -49,6 +49,19 @@ export const kindLabels: Record<PlaceKind, string> = {
   busstop: 'Bus stop', port: 'Port / ferry', airport: 'Airport', cablecar: 'Cable car / ropeway', taxi: 'Taxi stand',
   rental: 'Car / bike rental', trailhead: 'Trailhead', atm: 'ATM / post office', medical: 'Pharmacy / hospital',
   toilets: 'Toilets', info: 'Tourist information'
+}
+
+/** Size of the round badge drawn for an independent marker. */
+export const MARKER_SIZE = 28
+
+/** Round badge for an independent marker: smaller than a pin, so it reads as a point along a route, not a stop. */
+export function markerSvg(kind: PlaceKind, opts: { selected?: boolean; dim?: boolean } = {}): string {
+  const color = kindColors[kind]
+  const s = MARKER_SIZE
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" style="opacity:${opts.dim ? 0.35 : 1}">
+  <circle cx="14" cy="14" r="12" fill="${color}" stroke="#fff" stroke-width="${opts.selected ? 3 : 2}"/>
+  <g transform="translate(5.5 5.5) scale(0.7)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${iconBody(kindIcons[kind])}</g>
+</svg>`
 }
 
 /** Teardrop SVG pin, 36x46. If `label` is set (lodging day number) it replaces the icon. */
@@ -72,16 +85,16 @@ export interface LegStyle {
 }
 
 export const legStyles: Record<LegMode, LegStyle> = {
-  hike: { color: '#8b5e3c', width: 3.5, dash: [2, 1.5], label: 'Hike' },
-  walk: { color: '#8f8c86', width: 3, dash: [0.4, 1.8], label: 'Walk' },
-  bike: { color: '#3a8a6a', width: 3, label: 'Bicycle' },
-  car: { color: '#33312e', width: 4, label: 'Car' },
-  taxi: { color: '#33312e', width: 2.5, label: 'Taxi' },
-  bus: { color: '#4a5a8a', width: 3, label: 'Bus' },
-  train: { color: '#33312e', width: 3.5, label: 'Train' },
-  ferry: { color: '#3b82b8', width: 3, dash: [2, 1.5], label: 'Ferry' },
-  cablecar: { color: '#9a6a9a', width: 2.5, dash: [1.5, 1.5], label: 'Cable car' },
-  flight: { color: '#6d6a64', width: 2.5, dash: [0.4, 1.8], label: 'Flight' }
+  hike: { color: '#a47c5c', width: 3.5, dash: [2, 1.5], label: 'Hike' },
+  walk: { color: '#a8a49c', width: 3, dash: [0.4, 1.8], label: 'Walk' },
+  bike: { color: '#5fa588', width: 3, label: 'Bicycle' },
+  car: { color: '#5d6672', width: 4, label: 'Car' },
+  taxi: { color: '#5d6672', width: 2.5, label: 'Taxi' },
+  bus: { color: '#7585ae', width: 3, label: 'Bus' },
+  train: { color: '#6a7a8c', width: 3.5, label: 'Train' },
+  ferry: { color: '#5f9bc6', width: 3, dash: [2, 1.5], label: 'Ferry' },
+  cablecar: { color: '#b48ab4', width: 2.5, dash: [1.5, 1.5], label: 'Cable car' },
+  flight: { color: '#9a98a2', width: 2.5, dash: [0.4, 1.8], label: 'Flight' }
 }
 
 /** Inline SVG icon (currentColor) for a leg mode: Lucide / Tabler, see icons.ts. */

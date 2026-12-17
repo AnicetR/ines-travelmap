@@ -1,4 +1,4 @@
-import type { Coord, Trip } from './schema'
+import type { Coord, Place, Trip } from './schema'
 
 /**
  * The trip as the customer's site should receive it: figures the owner chose not to show are removed,
@@ -27,3 +27,19 @@ export function hideStats(trip: Trip): Trip {
     }))
   }
 }
+
+/** Places whose address the owner chose not to show lose it, so it is not sitting in trip.json. Pure: returns a copy. */
+export function hideAddresses(trip: Trip): Trip {
+  const hide = (p: Place): Place => {
+    if (!p.hideAddress || p.address === undefined) return p
+    const { address, ...rest } = p
+    return rest
+  }
+  return {
+    ...trip,
+    days: trip.days.map((d) => ({ ...d, items: d.items.map((it) => (it.type === 'place' ? { type: 'place' as const, place: hide(it.place) } : it)) }))
+  }
+}
+
+/** The trip as a visitor of the customer's site receives it: hidden figures and hidden addresses removed. */
+export const forVisitors = (trip: Trip): Trip => hideAddresses(hideStats(trip))

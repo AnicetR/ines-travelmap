@@ -19,9 +19,17 @@ pnpm dev:desktop         # fetches Electron's better-sqlite3 into apps/desktop/n
 pnpm test                # vitest (Node's better-sqlite3 build stays in node_modules; Electron uses its own copy)
 ```
 
+**Independent markers** are points of interest that sit beside a route instead of splitting it: on a hike from A to B that passes A1, A2 and A3, the leg stays A → B (one distance, one elevation profile) and the three sights are markers with their own photo and description. Add one from the map's right-click menu, the "+ Independent marker" button, a search result's "Marker" button, the Inspector checkbox, or `add_place` with `independent: true`. A marker is a place with `independent: true` in the schema; no leg can start or end at it, and it is drawn as a small round badge, indented in the day list. New markers go right after the selected item, and can be dragged to reorder.
+
 Search covers more than hotels: train and tram stations, bus stops and terminals, ports and ferry terminals, cable cars, airports, taxi stands, car and bike rental, trailheads, restaurants, viewpoints, onsen, shrines, attractions, shops, ATMs, pharmacies, toilets and tourist information. The list lives in `packages/shared/src/place-types.ts` and drives the Nearby tab, the type filter next to the search box, the pins and the MCP tools. Searching by name within a type goes through Overpass, around the map centre.
 
 Routing needs no key. Car legs use OSRM and walks and hikes use Valhalla, both on the free FOSSGIS servers behind openstreetmap.org, with hike elevation from Open-Meteo and trains from Overpass. Requests to the FOSSGIS servers go through one queue that waits 1.5 s between requests (`apps/server/src/providers/throttle.ts`), so re-routing several legs takes a moment. Geoapify and openrouteservice stay available as optional upgrades in **Settings**. If every router fails, a leg falls back to a straight line.
+
+## Import a place from Google Maps
+
+Select a place, then in the Inspector: **Open in Google Maps** opens its GPS point in your browser. Pick the place there, copy the link and paste it in the box below the button. The editor fills the fields that are still empty (local name, address, phone, website, and the kind when it was "Place"), adds Google's main photo, and stores the link as the place's "Open in Google Maps" link. A name you typed is kept; "New place" and "New marker" are replaced. If Google's pin is more than 300 m from your marker you get a warning, in case the wrong place was copied.
+
+It reads the page the way a browser shows it: `apps/server/src/providers/gmaps.ts` loads the link in a headless Chrome (Chrome, Edge, Chromium or Brave must be installed; `TMS_CHROME` points to a specific one) and takes the details from the rendered page, because Google has no key-less API and the plain HTML is an empty shell. `maps.app.goo.gl` short links work too. It takes 5 to 10 seconds, only runs in the editor, and is an internal convenience that does not follow Google's terms; nothing of it ships in the exported site. If Google changes its page, `parseMapsDom` is the one function to adjust (its test uses a saved excerpt of a real page).
 
 ## Publish to Cloudflare Pages
 
@@ -34,6 +42,10 @@ One-time setup on Cloudflare:
 3. Paste the token in **Settings → Publishing**. It is stored encrypted, never shown again, and never goes into a seed. The account id is looked up from the token; enter it in Settings only if the token sees several accounts.
 
 Free plan limits that matter here: 20,000 files and 25 MiB per file per site, 100 projects per account. The site only asks for a password if you set one; photos never are.
+
+## Move a trip to another computer
+
+In the trip manager, **Save as zip** on a trip card downloads `<trip>.tripmap.zip`: the editable trip (days, places, legs, stats settings, export passphrase) and its photos. On the other computer, **Import zip** (top right) adds it to the list. An import never overwrites: if a trip with the same id is already there, it comes in as a separate copy "(imported)". The zip holds the passphrase in clear text, so keep it private. This is not the website zip from **Export**, which the importer refuses (`apps/server/src/archive.ts`).
 
 ## Distance, duration and elevation on the customer site
 

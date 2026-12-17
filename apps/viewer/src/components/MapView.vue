@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import maplibregl from 'maplibre-gl'
 import {
-  BASE_STYLE_URL, isLodging, addLegLayers, applyDayOpacity, bbox, dayPoints, legStyles, modeIcon, pathMidpoint, pinSvg,
+  BASE_STYLE_URL, applyChillBasemap, isLodging, markerSvg, addLegLayers, applyDayOpacity, bbox, dayPoints, legStyles, modeIcon, pathMidpoint, pinSvg,
   type Coord, type Leg, type LngLat, type Place, type Trip
 } from '@tms/shared'
 import { state, placeIndex } from '../state'
@@ -20,7 +20,8 @@ const iconMarkers: { marker: maplibregl.Marker; day: number; node: HTMLElement }
 
 function pinHtml(p: PinRef, active: number | null, selectedId?: string) {
   const dim = active !== null && !p.days.has(active)
-  return pinSvg(p.place.kind, { label: p.label, dim, selected: p.place.id === selectedId })
+  const selected = p.place.id === selectedId
+  return p.place.independent ? markerSvg(p.place.kind, { dim, selected }) : pinSvg(p.place.kind, { label: p.label, dim, selected })
 }
 
 function refreshPins() {
@@ -28,7 +29,7 @@ function refreshPins() {
   for (const p of pins) {
     p.node.innerHTML = pinHtml(p, state.activeDay, sel)
     p.node.classList.toggle('sel', p.place.id === sel)
-    p.marker.getElement().style.zIndex = p.place.id === sel ? '5' : isLodging(p.place.kind) ? '3' : '2'
+    p.marker.getElement().style.zIndex = p.place.id === sel ? '5' : isLodging(p.place.kind) ? '3' : p.place.independent ? '1' : '2'
   }
   for (const m of iconMarkers) {
     m.node.style.opacity = state.activeDay === null || state.activeDay === m.day ? '1' : '0.2'
@@ -75,6 +76,7 @@ function setup() {
 
   map.on('load', () => {
     const m = map!
+    applyChillBasemap(m)
     addLegLayers(m, trip)
     m.on('mouseenter', 'leg-hit', () => (m.getCanvas().style.cursor = 'pointer'))
     m.on('mouseleave', 'leg-hit', () => (m.getCanvas().style.cursor = ''))
@@ -121,13 +123,13 @@ function setup() {
       node.className = 'pin'
       node.title = it.place.nameLocal ? `${it.place.name} · ${it.place.nameLocal}` : it.place.name
       const holder = document.createElement('button')
-      holder.className = 'pin-btn'
+      holder.className = it.place.independent ? 'pin-btn marker' : 'pin-btn'
       holder.setAttribute('aria-label', it.place.name)
       holder.appendChild(node)
       const ref: PinRef = {
         place: it.place, days: new Set([di]), node,
         label: isLodging(it.place.kind) ? String(di + 1) : undefined,
-        marker: new maplibregl.Marker({ element: holder, anchor: 'bottom' }).setLngLat(it.place.coord).addTo(map!)
+        marker: new maplibregl.Marker({ element: holder, anchor: it.place.independent ? 'center' : 'bottom' }).setLngLat(it.place.coord).addTo(map!)
       }
       holder.addEventListener('click', (ev) => { ev.stopPropagation(); emit('selectPlace', it.place) })
       idx.set(it.place.id, ref)

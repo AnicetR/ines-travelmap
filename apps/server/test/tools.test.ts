@@ -88,6 +88,33 @@ describe('MCP tools', () => {
     expect(out).not.toContain('leg [')
   })
 
+  it('keeps independent markers beside a leg: shown in the day, never an end of a leg', async () => {
+    const tripId = /Trip (\S+) /.exec((await call('create_trip', { title: 'Marker Trip' })).result)![1]
+    const d = idOf((await call('add_day', { tripId, title: 'Hike' })).result, 'Added day')
+    const a = idOf((await call('add_place', { tripId, dayId: d, name: 'A', lng: 139.1, lat: 35.2 })).result, 'Added place')
+    const b = idOf((await call('add_place', { tripId, dayId: d, name: 'B', lng: 139.3, lat: 35.4 })).result, 'Added place')
+    const a1 = idOf((await call('add_place', { tripId, dayId: d, name: 'A1', kind: 'viewpoint', lng: 139.15, lat: 35.25, independent: true, description: 'Great view', position: 1 })).result, 'Added place')
+
+    // the marker is stored flagged, in the position asked for
+    const full = (await call('get_trip', { tripId, detail: 'full' })).result
+    expect(full.days[0].items.map((i: any) => i.place.name)).toEqual(['A', 'A1', 'B'])
+    expect(full.days[0].items[1].place.independent).toBe(true)
+    expect(full.days[0].items[0].place.independent).toBeUndefined()
+    expect((await call('get_trip', { tripId })).result).toContain('◦ marker [' + a1 + ']')
+
+    // one leg from A to B; markers cannot be its ends
+    const coords = [[139.1, 35.2], [139.15, 35.25], [139.3, 35.4]]
+    expect((await call('add_leg', { tripId, dayId: d, fromPlaceId: a, toPlaceId: a1, mode: 'hike', geometry: 'straight' })).error).toMatch(/Independent markers/)
+    expect((await call('add_leg', { tripId, dayId: d, fromPlaceId: a, toPlaceId: b, mode: 'hike', geometry: 'custom', coords })).result).toMatch(/Added leg/)
+    const legs = (await call('get_trip', { tripId, detail: 'full' })).result.days[0].items.filter((i: any) => i.type === 'leg')
+    expect(legs).toHaveLength(1)
+
+    // a place that a leg touches cannot become a marker; the marker can turn back into a stop
+    expect((await call('update_place', { tripId, placeId: a, independent: true })).error).toMatch(/cannot be an independent marker/)
+    await call('update_place', { tripId, placeId: a1, independent: false })
+    expect((await call('get_trip', { tripId, detail: 'full' })).result.days[0].items.find((i: any) => i.place?.id === a1).place.independent).toBeUndefined()
+  })
+
   it('rejects a custom leg with no coordinates, and routes with the free routers otherwise', async () => {
     const tripId = /Trip (\S+) /.exec((await call('create_trip', { title: 'Route Trip' })).result)![1]
     const d = idOf((await call('add_day', { tripId, title: 'D' })).result, 'Added day')

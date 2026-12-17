@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import maplibregl from 'maplibre-gl'
 import {
-  BASE_STYLE_URL, isLodging, addLegLayers, applyDayOpacity, bbox, dayPoints, kindColors, pathMidpoint, pinSvg, setLegData,
+  BASE_STYLE_URL, applyChillBasemap, isLodging, markerSvg, addLegLayers, applyDayOpacity, bbox, dayPoints, kindColors, pathMidpoint, pinSvg, setLegData,
   type Coord, type LngLat, type Place
 } from '@tms/shared'
 import { useStudio } from '../store'
@@ -34,16 +34,21 @@ function syncPins() {
     const p = s.placeMap.get(id)!
     seen.add(id)
     const inActive = act === null || s.trip.days[act].items.some((it) => it.type === 'place' && it.place.id === id)
-    const html = pinSvg(p.kind, { label: isLodging(p.kind) ? String(di + 1) : undefined, dim: !inActive, selected: s.selection.kind === 'place' && s.selection.id === id })
+    const selected = s.selection.kind === 'place' && s.selection.id === id
+    const html = p.independent
+      ? markerSvg(p.kind, { dim: !inActive, selected })
+      : pinSvg(p.kind, { label: isLodging(p.kind) ? String(di + 1) : undefined, dim: !inActive, selected })
     let rec = pins.get(id)
+    // a place turned into a marker (or back) needs its other shape
+    if (rec && rec.marker.getElement().classList.contains('marker') !== !!p.independent) { rec.marker.remove(); pins.delete(id); rec = undefined }
     if (!rec) {
       const node = document.createElement('div')
       node.className = 'pin'
       const btn = document.createElement('button')
-      btn.className = 'pin-btn'
+      btn.className = p.independent ? 'pin-btn marker' : 'pin-btn'
       btn.appendChild(node)
       btn.addEventListener('click', (e) => { e.stopPropagation(); s.selection = { kind: 'place', id }; const d = s.trip!.days.find((x) => x.items.some((i) => i.type === 'place' && i.place.id === id)); if (d) s.activeDayId = d.id })
-      const marker = new maplibregl.Marker({ element: btn, anchor: 'bottom', draggable: true }).setLngLat(p.coord).addTo(map)
+      const marker = new maplibregl.Marker({ element: btn, anchor: p.independent ? 'center' : 'bottom', draggable: true }).setLngLat(p.coord).addTo(map)
       marker.on('dragend', () => { const ll = marker.getLngLat(); s.movePlaceCoord(id, [ll.lng, ll.lat]) })
       rec = { marker, node }
       pins.set(id, rec)
@@ -128,6 +133,7 @@ function setup() {
   map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left')
   map.on('load', () => {
     const m = map!
+    applyChillBasemap(m)
     addLegLayers(m, s.trip!)
     m.addSource('nearby', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
     m.addLayer({
@@ -203,6 +209,12 @@ function addHere() {
   const p: Place = s.newPlace('custom', 'New place', m.coord)
   s.addPlaceToDay(s.activeDayId ?? s.trip!.days[0].id, p)
 }
+function markerHere() {
+  const m = menu.value!
+  menu.value = null
+  if (!s.trip!.days.length) s.addDay()
+  s.addMarkerToDay(s.activeDayId ?? s.trip!.days[0].id, s.newPlace('viewpoint', 'New marker', m.coord))
+}
 function nearbyHere() {
   const m = menu.value!
   menu.value = null
@@ -216,6 +228,7 @@ function nearbyHere() {
     <div ref="el" class="emap"></div>
     <ul v-if="menu" class="ctx" :style="{ left: menu.x + 'px', top: menu.y + 'px' }">
       <li><button @click="addHere">Add place here</button></li>
+      <li><button @click="markerHere">Add independent marker here</button></li>
       <li><button @click="nearbyHere">Nearby here…</button></li>
     </ul>
     <p v-if="ui.drawing" class="draw-hint">Click the map to draw the route by hand. <button class="btn small" @click="ui.drawing = false">Done</button></p>

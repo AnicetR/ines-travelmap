@@ -27,9 +27,16 @@ export const PlaceSchema = z.object({
   nameLocal: z.string().optional(),
   coord: LngLatSchema,
   address: z.string().optional(),
+  /** Keep the address in the editor but leave it off the customer's site (it is removed from the exported trip.json, not just hidden). */
+  hideAddress: z.boolean().optional(),
   description: z.string().optional(),
   highlight: z.string().optional(),
   photoIds: z.array(IdSchema).default([]),
+  /**
+   * An independent marker: a point of interest shown on its own (photo, description) that no leg starts or ends at.
+   * Use it for the sights along a leg (A → B passing A1, A2, A3) so the leg stays one piece of data.
+   */
+  independent: z.boolean().optional(),
   website: z.string().optional(),
   phone: z.string().optional(),
   googleMapsUrl: z.string().optional(),

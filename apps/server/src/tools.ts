@@ -61,7 +61,7 @@ export function outline(t: Trip): string {
     for (const it of d.items) {
       if (it.type === 'place') {
         const p = it.place
-        out.push(`  • place [${p.id}] ${p.name}${p.nameLocal ? ` / ${p.nameLocal}` : ''} (${p.kind}) ${p.coord[1].toFixed(5)},${p.coord[0].toFixed(5)}`)
+        out.push(`  ${p.independent ? '◦ marker' : '• place'} [${p.id}] ${p.name}${p.nameLocal ? ` / ${p.nameLocal}` : ''} (${p.kind}) ${p.coord[1].toFixed(5)},${p.coord[0].toFixed(5)}`)
       } else {
         const l = it.leg
         out.push(`    ↳ leg [${l.id}] ${l.mode}${l.label ? ` "${l.label}"` : ''} ${formatDistance(l.distanceM)} path=${l.path.source}${l.path.provider ? `/${l.path.provider}` : ''} (${l.path.coords.length} pts)${l.ascentM !== undefined ? ` ↑${l.ascentM}m ↓${l.descentM}m` : ''}`)
@@ -216,13 +216,14 @@ export const tools: Tool[] = [
 
   tool({
     name: 'add_place',
-    description: 'Add a place to a day. Either give a new place (name, kind, lng, lat) or reuse one already in the trip with existingPlaceId (for example the hotel that ends one day and starts the next). Use search_places first to get accurate coordinates and the Japanese/local name.',
+    description: 'Add a place to a day. Set independent true for a marker: a point of interest along a leg (a viewpoint on a hike from A to B) that shows its own photo and description but is not an end of any leg, so the leg stays whole. Either give a new place (name, kind, lng, lat) or reuse one already in the trip with existingPlaceId (for example the hotel that ends one day and starts the next). Use search_places first to get accurate coordinates and the Japanese/local name.',
     input: z.object({
       tripId: TripId, dayId: DayId, existingPlaceId: z.string().optional(),
       name: z.string().optional().describe('English name'), nameLocal: z.string().optional().describe('Local-language name, e.g. Japanese'),
       kind: PlaceKindSchema.optional(), lng: Lng.optional(), lat: Lat.optional(),
       description: z.string().optional().describe('Markdown'), highlight: z.string().optional().describe('Short badge, e.g. "Selected lodging"'),
       address: z.string().optional(), website: z.string().optional(), phone: z.string().optional(), osmRef: z.string().optional(),
+      independent: z.boolean().optional().describe('Independent marker: shown on the map and in the day, but never connected by a leg'),
       position: z.number().int().min(0).optional().describe('Index in the day; default end')
     }),
     run: async (a, ctx) => {
@@ -233,12 +234,13 @@ export const tools: Tool[] = [
         const src = findPlace(t, a.existingPlaceId)
         if (!src) throw new Error(`No place "${a.existingPlaceId}" in this trip.`)
         p = JSON.parse(JSON.stringify(src))
+        if (a.independent !== undefined) p.independent = a.independent || undefined
       } else {
         if (!a.name || a.lng === undefined || a.lat === undefined) throw new Error('A new place needs name, lng and lat.')
         p = {
           id: nanoid(10), kind: a.kind ?? 'custom', name: a.name, nameLocal: a.nameLocal, coord: [a.lng, a.lat], photoIds: [],
           description: a.description, highlight: a.highlight, address: a.address, website: a.website, phone: a.phone,
-          googleMapsUrl: googleMapsUrl(a.name), osmRef: a.osmRef
+          googleMapsUrl: a.independent ? undefined : googleMapsUrl(a.name), osmRef: a.osmRef, independent: a.independent || undefined
         }
       }
       d.items.splice(a.position ?? d.items.length, 0, { type: 'place', place: p })
@@ -253,7 +255,8 @@ export const tools: Tool[] = [
     input: z.object({
       tripId: TripId, placeId: z.string(), name: z.string().optional(), nameLocal: z.string().optional(), kind: PlaceKindSchema.optional(),
       lng: Lng.optional(), lat: Lat.optional(), description: z.string().optional(), highlight: z.string().optional(),
-      address: z.string().optional(), website: z.string().optional(), phone: z.string().optional(), googleMapsUrl: z.string().optional()
+      address: z.string().optional(), website: z.string().optional(), phone: z.string().optional(), googleMapsUrl: z.string().optional(),
+      independent: z.boolean().optional().describe('Turn the place into an independent marker (true) or back into a normal stop (false). A place that a leg touches cannot become a marker.')
     }),
     run: async (a, ctx) => {
       const t = load(ctx, a.tripId)
@@ -264,6 +267,11 @@ export const tools: Tool[] = [
         if (!cur) throw new Error(`No place "${placeId}".`)
         patch.coord = [lng ?? cur.coord[0], lat ?? cur.coord[1]]
       }
+      if (a.independent) {
+        const used = t.days.some((d) => d.items.some((it) => it.type === 'leg' && (it.leg.fromPlaceId === placeId || it.leg.toPlaceId === placeId)))
+        if (used) throw new Error('A leg starts or ends at this place, so it cannot be an independent marker. Remove the leg first.')
+      }
+      if (a.independent === false) patch.independent = undefined
       updatePlaceEverywhere(t, placeId, patch)
       saveTrip(ctx.db, t)
       return `Updated place ${placeId}.`
@@ -299,6 +307,7 @@ export const tools: Tool[] = [
       const d = dayOf(t, a.dayId)
       const from = findPlace(t, a.fromPlaceId), to = findPlace(t, a.toPlaceId)
       if (!from || !to) throw new Error('fromPlaceId and toPlaceId must be places already in the trip.')
+      if (from.independent || to.independent) throw new Error('Independent markers cannot be the end of a leg. Connect the real stops, and keep the marker as a point along the leg.')
       const leg: Leg = {
         id: nanoid(10), mode: a.mode, fromPlaceId: from.id, toPlaceId: to.id, via: a.via, label: a.label, note: a.note, distanceLabel: a.distanceLabel,
         path: { source: 'straight', coords: [from.coord, ...a.via, to.coord] as Coord[], inputHash: '' }, distanceM: 0

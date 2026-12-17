@@ -32,9 +32,9 @@ const dateLabel = computed(() => {
     <img v-if="day.coverPhotoId" class="cover" :src="photoUrl(day.coverPhotoId)" :alt="day.title" loading="lazy" />
     <ol class="stops">
       <template v-for="it in day.items" :key="it.type === 'place' ? it.place.id : it.leg.id">
-        <li v-if="it.type === 'place'">
+        <li v-if="it.type === 'place'" :class="{ marker: it.place.independent }">
           <button @click="emit('select', { type: 'place', id: it.place.id })">
-            <span class="dot" :style="{ background: kindColors[it.place.kind] }"></span>
+            <span class="dot" :class="{ ring: it.place.independent }" :style="{ background: kindColors[it.place.kind], color: kindColors[it.place.kind] }"></span>
             <span class="t">{{ it.place.name }}<span v-if="it.place.nameLocal" class="local" lang="ja">{{ it.place.nameLocal }}</span></span>
           </button>
         </li>

@@ -1,4 +1,4 @@
-import type { Coord, Day, Leg, LngLat } from './schema'
+import type { Coord, Day, Leg, LngLat, Place } from './schema'
 
 const R = 6371008.8
 const rad = (d: number) => (d * Math.PI) / 180
@@ -168,6 +168,20 @@ export function pathMidpoint(coords: Coord[]): LngLat | undefined {
     acc += seg
   }
   return [coords[0][0], coords[0][1]]
+}
+
+/** Google Maps URL that drops a pin at the exact GPS coordinates; needs no key. */
+export function googleMapsCoordUrl(coord: LngLat | Coord): string {
+  return `https://www.google.com/maps/search/?api=1&query=${coord[1].toFixed(6)},${coord[0].toFixed(6)}`
+}
+
+/**
+ * Where "Open in Google Maps" goes. An independent marker has no business listing to find by name,
+ * so it opens at its GPS coordinates (unless someone typed their own link). Other places search by name.
+ */
+export function placeMapsUrl(p: Pick<Place, 'name' | 'coord' | 'independent' | 'googleMapsUrl'>): string {
+  if (p.independent && (!p.googleMapsUrl || p.googleMapsUrl === googleMapsUrl(p.name))) return googleMapsCoordUrl(p.coord)
+  return p.googleMapsUrl || googleMapsUrl(p.name)
 }
 
 /** Google Maps search URL; needs no key. */

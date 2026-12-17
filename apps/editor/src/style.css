@@ -173,3 +173,15 @@ input[hidden] { display: none !important; }
 .search select { width: 100%; margin-top: 6px; border: 1px solid #d9d4c8; background: #fff; border-radius: 8px; padding: 6px 8px; font-size: 12.5px; color: var(--ink); }
 .mi { display: inline-flex; vertical-align: -0.2em; line-height: 0; }
 .mi svg { display: block; }
+
+/* independent markers: points of interest beside a leg, never one of its ends */
+.hits li { display: flex; align-items: center; gap: 4px; }
+.hits li > button:first-child { flex: 1; min-width: 0; }
+.hits .as-marker { width: auto; flex: none; font-size: 12px; color: var(--soft); border: 1px solid var(--divider); padding: 4px 8px; }
+.items li.marker button { padding-left: 22px; font-size: 13px; }
+.dot.ring { background: #fff !important; border: 2.5px solid currentColor; width: 10px; height: 10px; box-sizing: border-box; }
+.tag { display: inline; margin-left: 8px; color: var(--soft); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+.pin-btn.marker { width: 28px; height: 28px; }
+.pin-btn.marker .pin { width: 28px; height: 28px; }
+.check-row { display: flex; align-items: center; gap: 8px; }
+.check-row input { width: auto; }

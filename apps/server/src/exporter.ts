@@ -1,7 +1,7 @@
 import { zipSync } from 'fflate'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { hideStats, makeAccess, type Trip } from '@tms/shared'
+import { forVisitors, makeAccess, type Trip } from '@tms/shared'
 
 export function usedPhotoIds(trip: Trip): string[] {
   const ids = new Set<string>()
@@ -49,7 +49,7 @@ export async function exportTrip(o: ExportOptions): Promise<ExportResult> {
   }
 
   // A password adds access.json (a salted hash the site checks); the trip data itself stays plain.
-  const { password, ...rest } = hideStats(o.trip)
+  const { password, ...rest } = forVisitors(o.trip)
   writeFileSync(join(folder, 'trip.json'), JSON.stringify(rest))
   if (password) writeFileSync(join(folder, 'access.json'), JSON.stringify(makeAccess(password)))
 

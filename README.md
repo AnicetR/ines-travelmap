@@ -21,7 +21,7 @@ pnpm rebuild better-sqlite3                 # back to Node's build before runnin
 pnpm test                # vitest
 ```
 
-Open **Settings** in the editor and add a Geoapify and/or openrouteservice key to route cars, walks and hikes. Without keys, legs fall back to straight lines (trains use Overpass and need no key).
+Routing needs no key. Car legs use OSRM and walks and hikes use Valhalla, both on the free FOSSGIS servers behind openstreetmap.org, with hike elevation from Open-Meteo and trains from Overpass. Requests to the FOSSGIS servers go through one queue that waits 1.5 s between requests (`apps/server/src/providers/throttle.ts`), so re-routing several legs takes a moment. Geoapify and openrouteservice stay available as optional upgrades in **Settings**. If every router fails, a leg falls back to a straight line.
 
 ## Layout
 

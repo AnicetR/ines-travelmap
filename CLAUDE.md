@@ -6,6 +6,7 @@ pnpm monorepo, all TypeScript. See README.md for commands and PLAN.md for scope.
 - The editor talks to the server through Hono RPC (`hc<AppType>`), typed from `apps/server/src/app.ts`. Keep route definitions chained so types flow.
 - Routes are routed in the editor and saved in the trip. The exported viewer never calls a routing API.
 - Place search runs Photon twice (`lang=en` and `lang=default`) and merges by OSM id, so every place can carry `name` (English) and `nameLocal` (Japanese). Keep search working in both languages.
+- Routing defaults to the free FOSSGIS OSRM/Valhalla servers. Every request to them must go through `fossgisThrottle` (1.5 s between requests, one shared queue). Never call them directly.
 - Only `trip.json` is encrypted on export. Photos are not.
 - `better-sqlite3` is a native module: it can be built for Node (tests, dev server) or for Electron (desktop), not both at once. See README.
 - Do not commit `.data/`.

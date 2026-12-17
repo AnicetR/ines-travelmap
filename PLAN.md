@@ -16,7 +16,7 @@ Scope, stack, data model and design follow the original lean plan: Electron + Vu
 | 1 Scaffold (monorepo, shared schemas, Hono + SQLite + RPC, Electron shell) | Done. Electron shell builds; not launched in the build environment |
 | 2 Viewer (layout, day layers, scroll sync, pins, cards, mobile, password gate) | Done, checked in browser |
 | 3 Editor (trips, days, places, legs, search, photos, preview, autosave, undo/redo) | Done, checked in browser |
-| 4 Routing (Geoapify, ORS, GPX, via points, train on Overpass) | Implemented. Needs API keys; live routed result not yet checked |
+| 4 Routing (OSRM + Valhalla by default, Geoapify/ORS optional, GPX, via points, train on Overpass) | Done for car and hike, checked live in the editor, keyless, with a shared 1.5 s throttle. Train routing on real Overpass data and via-point dragging not yet checked live |
 | 5 Nearby | Implemented. Public Overpass was returning 502 when tried, mirror fallback added |
 | 6 Export (public, password, zip) | Done. Unlock verified in browser |
 
@@ -24,6 +24,5 @@ Scope, stack, data model and design follow the original lean plan: Electron + Vu
 
 - Playwright end-to-end test (unlock of an export is covered by hand and by vitest).
 - Train routing against real Overpass data.
-- Geoapify terms check on storing route geometry.
-- Elevation chart and DIN hiking time on a real routed hike.
+- Confirm with the FOSSGIS admins that the use is fine for client work (the terms mention fair use, 1 request/s, and no high-traffic sites).
 - Packaging, signing, auto-update.

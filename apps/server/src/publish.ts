@@ -4,7 +4,7 @@ import { z } from 'zod'
 import type { Trip } from '@tms/shared'
 import { settingGet, settingSet, type Db } from './db'
 import {
-  CloudflareError, authFor, deploy, ensureCname, ensureDomain, ensureProject, getDomain, listAccounts, listZones, projectNameFor,
+  CloudflareError, authFor, checkDnsAccess, deploy, ensureCname, ensureDomain, ensureProject, getDomain, listAccounts, listZones, projectNameFor,
   type Auth, type DomainState, type Fetch, type Zone
 } from './providers/cloudflare'
 import { exportTrip } from './exporter'
@@ -94,6 +94,8 @@ export async function publishTrip(
   const zones = await step('Listing your domains', () => listZones(f, token, accountId))
   const zone = zones.find((z) => z.id === zoneId)
   if (!zone || zone.name !== domain) throw new CloudflareError(`${domain} is not an active domain on this Cloudflare account.`)
+
+  await step('Checking DNS access', () => checkDnsAccess(f, token, zoneId, domain))
 
   const exported = await exportTrip({ trip: o.trip, viewerDist: o.viewerDist, photosDir: o.photosDir, outDir: o.outDir, zip: false, iterations: o.iterations })
   const project = await step('Creating the Pages project', () => ensureProject(f, token, accountId, projectNameFor(hostname)))

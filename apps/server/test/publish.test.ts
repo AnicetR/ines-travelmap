@@ -19,7 +19,7 @@ beforeAll(() => {
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
 /** A small in-memory Cloudflare: just the endpoints Direct Upload, domains and DNS use. */
-function fakeCloudflare(opts: { dns?: { type: string; content: string }[]; stored?: Set<string> } = {}) {
+function fakeCloudflare(opts: { dns?: { type: string; content: string }[]; stored?: Set<string>; noDns?: boolean } = {}) {
   const calls: { method: string; path: string; body?: any }[] = []
   const stored = opts.stored ?? new Set<string>()
   const projects = new Map<string, any>()
@@ -45,6 +45,8 @@ function fakeCloudflare(opts: { dns?: { type: string; content: string }[]; store
     if (auth !== 'Bearer tok') return fail(403, 'bad token')
     if (path.startsWith('/accounts?')) return ok([{ id: 'acc1', name: 'Me' }])
     if (path.startsWith('/zones?')) return ok([{ id: 'z1', name: 'example.com' }])
+    if (path.startsWith('/zones/z1/dns_records') && opts.noDns) return fail(403, 'Authentication error')
+    if (path === '/zones/z1/dns_records?per_page=1') return ok([])
     if ((m = path.match(/^\/zones\/z1\/dns_records\?name=(.+)$/))) return ok(opts.dns ?? [])
     if (path === '/zones/z1/dns_records') { dnsCreated.push(body); return ok(body) }
     if ((m = path.match(/^\/accounts\/acc1\/pages\/projects\/([^/]+)$/))) {
@@ -93,7 +95,8 @@ describe('publish to Cloudflare Pages', () => {
     const at = (needle: string) => order.findIndex((o) => o.includes(needle))
     expect(at('/deployments')).toBeGreaterThan(at('/pages/assets/upload'))
     expect(at('/domains')).toBeGreaterThan(at('/deployments'))
-    expect(at('/dns_records')).toBeGreaterThan(at('/domains'))
+    expect(at('GET /zones/z1/dns_records')).toBeLessThan(at('/pages/assets/upload')) // permission check comes first
+    expect(at('POST /zones/z1/dns_records')).toBeGreaterThan(at('/domains'))
     const manifest = JSON.parse(((cf.calls.find((c) => c.path.endsWith('/deployments'))!.body as FormData).get('manifest')) as string)
     expect(Object.keys(manifest).sort()).toEqual(['/assets/app.js', '/index.html', '/trip.json'])
     expect(cf.dnsCreated).toEqual([{ type: 'CNAME', name: 'kyoto.example.com', content: 'tms-kyoto-example-com.pages.dev', proxied: true, ttl: 1 }])
@@ -149,6 +152,12 @@ describe('publish to Cloudflare Pages', () => {
       db: openDb(join(dir, 'data-i')), trip, settings: SettingsSchema.parse({ cloudflareToken: 'wrong' }), input, fetch: cf.f,
       viewerDist: join(dir, 'viewer'), photosDir: join(dir, 'photos'), outDir: join(dir, 'out')
     })).rejects.toThrow(/Finding your Cloudflare account failed\. Cloudflare 403/)
+  })
+
+  it('stops before uploading when the token cannot touch the zone\'s DNS', async () => {
+    const cf = fakeCloudflare({ noDns: true })
+    await expect(run(cf)).rejects.toThrow(/Checking DNS access failed\..*Zone · DNS · Edit.*Nothing was uploaded/)
+    expect(cf.calls.some((c) => c.method === 'POST')).toBe(false)
   })
 
   it('explains a missing token', async () => {

@@ -52,7 +52,7 @@ async function save(close: () => void) {
         <input v-model="form.orsKey" type="password" autocomplete="off" placeholder="Only needed if you pick openrouteservice above" />
       </label>
       <h4>Publishing (Cloudflare Pages)</h4>
-      <p class="hint">Lets Export upload a trip to a subdomain of one of your Cloudflare domains. Create an API token with <b>Account · Cloudflare Pages · Edit</b>, <b>Zone · DNS · Edit</b> and <b>Zone · Zone · Read</b>.</p>
+      <p class="hint">Lets Export upload a trip to a subdomain of one of your Cloudflare domains. Create an API token with <b>Account · Cloudflare Pages · Edit</b>, <b>Zone · DNS · Edit</b> and <b>Zone · Zone · Read</b>, with Zone Resources set to all zones (or the domain you publish to).</p>
       <label>Cloudflare API token <small v-if="has.cloudflare" class="ok">saved</small>
         <input v-model="form.cloudflareToken" type="password" autocomplete="off" placeholder="Paste the token once; it is stored encrypted" />
       </label>

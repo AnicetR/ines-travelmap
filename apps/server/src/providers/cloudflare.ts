@@ -190,6 +190,18 @@ export async function ensureDomain(f: Fetch, token: Auth, accountId: string, pro
   return domainState(await call(f, token, `/accounts/${accountId}/pages/projects/${project}/domains`, { method: 'POST', json: { name: hostname } }))
 }
 
+/** Fails early, before anything is uploaded, if the token cannot edit this zone's DNS (the CNAME is the last step). */
+export async function checkDnsAccess(f: Fetch, token: Auth, zoneId: string, domain: string): Promise<void> {
+  try {
+    await call(f, token, `/zones/${zoneId}/dns_records?per_page=1`)
+  } catch (e) {
+    if (e instanceof CloudflareError && (e.status === 401 || e.status === 403)) {
+      throw new CloudflareError(`This token cannot read or edit the DNS records of ${domain}. Edit the token in Cloudflare (My Profile → API Tokens) and add Zone · DNS · Edit for ${domain}, with the zone included in its Zone Resources. Nothing was uploaded.`, e.status)
+    }
+    throw e
+  }
+}
+
 /**
  * Points `hostname` at the Pages project. Never overwrites: a record that already exists and points
  * somewhere else is an error the user has to resolve.

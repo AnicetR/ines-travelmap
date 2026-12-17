@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { nanoid } from 'nanoid'
 import {
-  LegModeSchema, LngLatSchema, PlaceKindSchema, ascentDescent, formatDistance, googleMapsUrl, hikeDurationS,
+  LegModeSchema, LngLatSchema, PlaceKindSchema, StatsDisplaySchema, ascentDescent, formatDistance, googleMapsUrl, hikeDurationS,
   PLACE_GROUP_LABELS, PLACE_TYPES, legInputHash, pathDistance, type Coord, type Day, type Leg, type Place, type Trip
 } from '@tms/shared'
 import { deleteTrip, getTrip, listTrips, saveTrip, type Db } from './db'
@@ -130,7 +130,7 @@ export const tools: Tool[] = [
     run: async (a, ctx) => {
       const slug = a.slug ?? (a.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'trip')
       const t: Trip = {
-        id: nanoid(10), slug, title: a.title, intro: a.intro ?? '', days: [], updatedAt: new Date().toISOString(),
+        id: nanoid(10), slug, title: a.title, intro: a.intro ?? '', days: [], showStats: { distance: false, duration: false, elevation: false }, updatedAt: new Date().toISOString(),
         ...(a.ctaLabel && a.ctaUrl ? { cta: { label: a.ctaLabel, url: a.ctaUrl } } : {})
       }
       return outline(saveTrip(ctx.db, t))
@@ -139,10 +139,11 @@ export const tools: Tool[] = [
 
   tool({
     name: 'update_trip',
-    description: 'Change a trip\'s title, introduction (markdown), slug (export folder name), quote button, or export passphrase. Pass password "" to remove the passphrase.',
+    description: 'Change a trip\'s title, introduction (markdown), slug (export folder name), quote button, export passphrase, or which leg figures (distance, duration, elevation) the customer site shows. Pass password "" to remove the passphrase.',
     input: z.object({
       tripId: TripId, title: z.string().optional(), intro: z.string().optional(), slug: z.string().optional(),
-      ctaLabel: z.string().optional(), ctaUrl: z.string().optional(), password: z.string().optional()
+      ctaLabel: z.string().optional(), ctaUrl: z.string().optional(), password: z.string().optional(),
+      showStats: StatsDisplaySchema.partial().optional().describe('Which leg figures the customer site shows: distance, duration, elevation (all off by default)')
     }),
     run: async (a, ctx) => {
       const t = load(ctx, a.tripId)
@@ -151,6 +152,7 @@ export const tools: Tool[] = [
       if (a.slug !== undefined) t.slug = a.slug
       if (a.ctaLabel !== undefined || a.ctaUrl !== undefined) t.cta = { label: a.ctaLabel ?? t.cta?.label ?? 'View Quote', url: a.ctaUrl ?? t.cta?.url ?? '' }
       if (a.password !== undefined) t.password = a.password || undefined
+      if (a.showStats) t.showStats = { ...t.showStats, ...a.showStats }
       return outline(saveTrip(ctx.db, t))
     }
   }),

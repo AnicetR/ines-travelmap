@@ -1,7 +1,7 @@
 import { zipSync } from 'fflate'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { encryptJson, type Trip } from '@tms/shared'
+import { encryptJson, hideStats, type Trip } from '@tms/shared'
 
 export function usedPhotoIds(trip: Trip): string[] {
   const ids = new Set<string>()
@@ -48,7 +48,7 @@ export async function exportTrip(o: ExportOptions): Promise<ExportResult> {
     if (existsSync(src)) { cpSync(src, join(photoDir, `${id}.webp`)); photoCount++ }
   }
 
-  const { password, ...rest } = o.trip
+  const { password, ...rest } = hideStats(o.trip)
   const json = JSON.stringify(rest)
   if (password) {
     writeFileSync(join(folder, 'trip.enc'), JSON.stringify(await encryptJson(json, password, o.iterations)))

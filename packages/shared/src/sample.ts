@@ -141,7 +141,7 @@ export function buildSampleTrip(): Trip {
   }
 
   return {
-    id: 'sample-fuji', slug: 'fuji-sample',
+    id: 'sample-fuji', slug: 'fuji-sample', showStats: { distance: true, duration: true, elevation: true },
     title: '100 Views of Mount Fuji',
     intro: 'A slow journey around the mountain: ropeways over Hakone, a lake cruise, ryokan evenings, and the classic views from **Chureito Pagoda**.\n\nThis is sample data for the viewer, with straight-line routes.',
     cta: { label: 'View Quote', url: 'https://example.com/quote' },

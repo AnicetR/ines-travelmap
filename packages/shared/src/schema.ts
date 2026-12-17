@@ -74,6 +74,16 @@ export const DaySchema = z.object({
   items: z.array(DayItemSchema).default([])
 })
 
+/**
+ * What the customer's website shows about each leg. All off by default: the figures are estimates,
+ * so they are opt-in per trip. Hidden figures are also removed from the exported data.
+ */
+export const StatsDisplaySchema = z.object({
+  distance: z.boolean().default(false),
+  duration: z.boolean().default(false),
+  elevation: z.boolean().default(false)
+})
+
 export const TripSchema = z.object({
   id: IdSchema,
   slug: z.string(),
@@ -83,6 +93,7 @@ export const TripSchema = z.object({
   cta: z.object({ label: z.string(), url: z.string() }).optional(),
   days: z.array(DaySchema).default([]),
   password: z.string().optional(),
+  showStats: StatsDisplaySchema.default({}),
   updatedAt: z.string()
 })
 
@@ -96,6 +107,7 @@ export type Leg = z.infer<typeof LegSchema>
 export type DayItem = z.infer<typeof DayItemSchema>
 export type Day = z.infer<typeof DaySchema>
 export type Trip = z.infer<typeof TripSchema>
+export type StatsDisplay = z.infer<typeof StatsDisplaySchema>
 
 /** Photo ids resolve to a relative url; the exporter writes files with this naming. */
 export type PhotoResolver = (id: string) => string

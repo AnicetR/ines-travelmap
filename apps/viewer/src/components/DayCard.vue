@@ -7,7 +7,8 @@ import { md } from '../md'
 const props = defineProps<{ day: Day; index: number }>()
 const emit = defineEmits<{ select: [item: { type: 'place' | 'leg'; id: string }] }>()
 
-const walking = computed(() => dayWalkingLabel(props.day))
+const showDistance = computed(() => !!state.trip?.showStats.distance)
+const walking = computed(() => (showDistance.value ? dayWalkingLabel(props.day) : ''))
 const html = computed(() => md(props.day.summary))
 const active = computed(() => state.activeDay === props.index)
 const dateLabel = computed(() => {
@@ -42,7 +43,7 @@ const dateLabel = computed(() => {
             <span class="line" :style="{ borderColor: legStyles[it.leg.mode].color }"></span>
             <span class="t">
               <span class="mi" v-html="modeIcon(it.leg.mode, 14)"></span> {{ it.leg.label || legStyles[it.leg.mode].label }}
-              <em>· {{ it.leg.distanceLabel || formatDistance(it.leg.distanceM) }}</em>
+              <em v-if="showDistance">· {{ it.leg.distanceLabel || formatDistance(it.leg.distanceM) }}</em>
             </span>
           </button>
         </li>

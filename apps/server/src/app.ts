@@ -7,7 +7,7 @@ import sharp from 'sharp'
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, normalize } from 'node:path'
 import {
-  LegModeSchema, LngLatSchema, TripSchema, encryptJson, parseGpx, ascentDescent, hikeDurationS, pathDistance,
+  LegModeSchema, LngLatSchema, StatsDisplaySchema, TripSchema, encryptJson, hideStats, parseGpx, ascentDescent, hikeDurationS, pathDistance,
   type Trip
 } from '@tms/shared'
 import { cacheGet, cacheSet, deleteTrip, getTrip, listTrips, saveTrip, type Db } from './db'
@@ -106,7 +106,7 @@ export function createApp(ctx: AppContext) {
     .post('/api/trips', zValidator('json', z.object({ title: z.string().min(1) })), (c) => {
       const { title } = c.req.valid('json')
       const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'trip'
-      const trip: Trip = { id: nanoid(10), slug, title, intro: '', days: [], updatedAt: new Date().toISOString() }
+      const trip: Trip = { id: nanoid(10), slug, title, intro: '', days: [], showStats: { distance: false, duration: false, elevation: false }, updatedAt: new Date().toISOString() }
       return c.json(saveTrip(ctx.db, trip))
     })
     .get('/api/trips/:id', (c) => {
@@ -287,7 +287,7 @@ export function createApp(ctx: AppContext) {
       if (rel === 'trip.json' || rel === 'trip.enc') {
         const t = getTrip(ctx.db, id)
         if (!t) return c.notFound()
-        const { password, ...rest } = t
+        const { password, ...rest } = hideStats(t)
         if (password) {
           if (rel === 'trip.json') return c.notFound()
           return c.json(await encryptJson(JSON.stringify(rest), password))

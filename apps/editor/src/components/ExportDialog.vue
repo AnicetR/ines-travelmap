@@ -96,6 +96,14 @@ const reveal = (p: string) => window.tms?.revealInFolder(p)
         <p class="hint">The trip text is encrypted in the browser. <b>Photos are not encrypted</b>: they have random file names, but anyone with a direct photo link can open it.</p>
       </template>
 
+      <fieldset class="stats-opt">
+        <legend>Show on the website, for each leg</legend>
+        <label class="check"><input v-model="s.trip!.showStats.distance" type="checkbox" /> Distance <small>(and the day's walking distance)</small></label>
+        <label class="check"><input v-model="s.trip!.showStats.duration" type="checkbox" /> Duration</label>
+        <label class="check"><input v-model="s.trip!.showStats.elevation" type="checkbox" /> Elevation <small>(ascent, descent and the profile chart)</small></label>
+        <p class="hint">Off by default. What you leave unticked is removed from the exported data, not only hidden.</p>
+      </fieldset>
+
       <p v-if="error" class="err">{{ error }}</p>
       <div v-if="result" class="done">
         <p><b>Exported</b> {{ result.photoCount }} photo{{ result.photoCount === 1 ? '' : 's' }}{{ result.encrypted ? ', encrypted' : '' }}.</p>

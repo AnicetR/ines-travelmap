@@ -35,6 +35,10 @@ One-time setup on Cloudflare:
 
 Free plan limits that matter here: 20,000 files and 25 MiB per file per site, 100 projects per account. The trip text is only encrypted if you set a passphrase; photos never are.
 
+## Distance, duration and elevation on the customer site
+
+The leg figures are estimates, so they are off by default. In **Export** (also used by Publish and Preview) tick what the website should show: distance (and the day's walking distance), duration, elevation (ascent, descent, profile chart). Anything left unticked is removed from the exported `trip.json`, not only hidden. The editor always shows everything. Over MCP: `update_trip` with `showStats`.
+
 ## Seed (what a new install starts with)
 
 A fresh data folder starts with a trip and your router and server settings, so the app opens ready to use. `pnpm seed:export` writes them to `apps/server/seed/` from the current data (the most recently edited trip, or `--trip <id|title>`). It never includes API keys or a trip's export passphrase. The seed is applied once per data folder: it adds trips that are not there yet and fills settings that are not set, never overwrites, and does not come back after you delete the trip.

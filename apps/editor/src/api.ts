@@ -12,7 +12,7 @@ export const conn = connection()
 export const api = hc<AppType>(conn.base, { headers: { 'x-tms-token': conn.token } })
 
 export const photoSrc = (id: string) => `${conn.base}/photos/${id}.webp?token=${encodeURIComponent(conn.token)}`
-export const previewSrc = (tripId: string) => `${conn.base}/preview/${tripId}/index.html?token=${encodeURIComponent(conn.token)}`
+export const previewSrc = (tripId: string) => `${conn.base}/preview/${tripId}/k-${encodeURIComponent(conn.token)}/index.html`
 
 export async function uploadPhoto(file: File): Promise<string> {
   const fd = new FormData()

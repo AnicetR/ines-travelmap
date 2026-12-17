@@ -98,6 +98,34 @@ describe('server api', () => {
     expect(body).not.toContain('hunter2')
     expect(typeof hc<AppType>).toBe('function')
   })
+
+  it('loads the preview page and its files from an iframe with no header and no cookie', async () => {
+    const id = ((await (await call('/api/trips')).json()) as any[])[0].id
+    const bare = (path: string) => app.request(path) // what a sub-resource request from an iframe looks like
+    // the page address carries the token, so relative files (./assets/…, trip.json) keep it
+    expect((await bare(`/preview/${id}/k-t/index.html`)).status).toBe(200)
+    expect(await (await bare(`/preview/${id}/k-t/trip.json`)).text()).toContain('100 Views')
+    expect((await bare(`/preview/${id}/k-t/`)).status).toBe(200)
+    // wrong or missing token stays locked
+    expect((await bare(`/preview/${id}/k-wrong/trip.json`)).status).toBe(401)
+    expect((await bare(`/preview/${id}/trip.json`)).status).toBe(401)
+    // the path token does not open the API
+    expect((await bare(`/api/trips/k-t`)).status).toBe(401)
+  })
+
+  it('serves the built editor without a token but keeps data behind it', async () => {
+    const editor = join(dir, 'editor')
+    mkdirSync(join(editor, 'assets'), { recursive: true })
+    writeFileSync(join(editor, 'index.html'), '<title>Editor</title>')
+    writeFileSync(join(editor, 'assets', 'a.js'), 'console.log(1)')
+    const a = createApp({ db: openDb(join(dir, 'data2')), dataDir: join(dir, 'data2'), token: 't', viewerDist: join(dir, 'viewer'), editorDist: editor })
+    expect(await (await a.request('/')).text()).toContain('Editor')
+    expect((await a.request('/assets/a.js')).status).toBe(200)
+    expect((await a.request('/some/client/route')).status).toBe(200) // falls back to index.html
+    expect((await a.request('/api/trips')).status).toBe(401)
+    expect((await a.request('/photos/x.webp')).status).toBe(401)
+    expect((await a.request('/health')).status).toBe(200)
+  })
 })
 
 describe('export', () => {

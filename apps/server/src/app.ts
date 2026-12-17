@@ -1,6 +1,5 @@
-import { Hono } from 'hono'
+import { Hono, type MiddlewareHandler } from 'hono'
 import { cors } from 'hono/cors'
-import { getCookie, setCookie } from 'hono/cookie'
 import { zValidator } from '@hono/zod-validator'
 import { z } from 'zod'
 import { nanoid } from 'nanoid'
@@ -44,6 +43,9 @@ function serveFile(root: string, rel: string): Response | undefined {
   return new Response(readFileSync(full), { headers: { 'Content-Type': MIME[extname(full)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache' } })
 }
 
+/** /preview/<id>/k-<token>/<file> */
+export const PREVIEW_PATH = /^\/preview\/([^/]+)\/k-([^/]+)(?=\/|$)/
+
 const categoryKeys = Object.keys(NEARBY_CATEGORIES)
 
 export function createApp(ctx: AppContext) {
@@ -67,13 +69,21 @@ export function createApp(ctx: AppContext) {
     db: ctx.db, settings, overpass: cachedOverpass, photosDir, exportsDir, viewerDist: ctx.viewerDist
   }
 
+  const auth: MiddlewareHandler = async (c, next) => {
+    // The preview is a page inside an iframe that may sit on another origin (the Vite editor on localhost,
+    // the API on 127.0.0.1), where a SameSite cookie is not sent. Its address therefore carries the token
+    // as a path segment (/preview/<id>/k-<token>/…), which relative asset URLs keep.
+    const inPath = c.req.path.match(PREVIEW_PATH)
+    const t = c.req.header('x-tms-token') ?? c.req.query('token') ?? (inPath ? decodeURIComponent(inPath[2]) : undefined)
+    if (t !== ctx.token) return c.json({ error: 'unauthorized' }, 401)
+    await next()
+  }
+
+  // Only data is behind the token. The built editor and its assets are static files and must load without it.
   const authed = new Hono()
-    .use('*', async (c, next) => {
-      const t = c.req.header('x-tms-token') ?? c.req.query('token') ?? getCookie(c, 'tms')
-      if (t !== ctx.token) return c.json({ error: 'unauthorized' }, 401)
-      if (c.req.query('token')) setCookie(c, 'tms', ctx.token, { sameSite: 'Strict', path: '/', httpOnly: true })
-      await next()
-    })
+    .use('/api/*', auth)
+    .use('/preview/*', auth)
+    .use('/photos/*', auth)
 
     // ---------- MCP tools (the stdio MCP server in apps/mcp forwards to these) ----------
     .get('/api/tools', (c) =>
@@ -238,7 +248,7 @@ export function createApp(ctx: AppContext) {
     // ---------- preview: the real viewer with the current trip ----------
     .get('/preview/:id/*', (c) => {
       const id = c.req.param('id')
-      const rel = c.req.path.replace(`/preview/${id}`, '').replace(/^\//, '') || 'index.html'
+      const rel = c.req.path.replace(PREVIEW_PATH, '').replace(`/preview/${id}`, '').replace(/^\//, '') || 'index.html'
       if (rel === 'trip.json') {
         const t = getTrip(ctx.db, id)
         if (!t) return c.notFound()

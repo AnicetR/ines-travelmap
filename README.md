@@ -10,7 +10,7 @@ pnpm build:viewer        # the client viewer, copied into every export
 
 # In a browser (fastest loop): two terminals
 pnpm dev:server          # http://127.0.0.1:8787  (token "dev", data in ./.data)
-pnpm dev:editor          # http://localhost:5173
+pnpm dev:editor          # http://127.0.0.1:5173
 
 # As the desktop app
 pnpm --filter @tms/editor build

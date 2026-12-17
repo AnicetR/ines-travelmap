@@ -90,7 +90,7 @@ describe('publish to Cloudflare Pages', () => {
     const cf = fakeCloudflare()
     const db = openDb(join(dir, 'data-order'))
     const r = await run(cf, db)
-    expect(r).toMatchObject({ url: 'https://kyoto.example.com', project: 'tms-kyoto-example-com', dns: 'created', encrypted: false })
+    expect(r).toMatchObject({ url: 'https://kyoto.example.com', project: 'tms-kyoto-example-com', dns: 'created', protected: false })
     const order = cf.calls.map((c) => `${c.method} ${c.path.replace(/\?.*/, '')}`)
     const at = (needle: string) => order.findIndex((o) => o.includes(needle))
     expect(at('/deployments')).toBeGreaterThan(at('/pages/assets/upload'))

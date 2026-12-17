@@ -7,7 +7,7 @@ import sharp from 'sharp'
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, normalize } from 'node:path'
 import {
-  LegModeSchema, LngLatSchema, StatsDisplaySchema, TripSchema, encryptJson, hideStats, parseGpx, ascentDescent, hikeDurationS, pathDistance,
+  LegModeSchema, LngLatSchema, StatsDisplaySchema, TripSchema, hideStats, makeAccess, parseGpx, ascentDescent, hikeDurationS, pathDistance,
   type Trip
 } from '@tms/shared'
 import { cacheGet, cacheSet, deleteTrip, getTrip, listTrips, saveTrip, type Db } from './db'
@@ -17,6 +17,7 @@ import { NEARBY_CATEGORIES, isCategory, nearby, searchByType } from './providers
 import { routeLeg } from './providers/router'
 import { overpass } from './providers/overpass'
 import { exportTrip } from './exporter'
+import { MAX_ARCHIVE_BYTES, buildArchive, cloneWithNewIds, importArchive } from './archive'
 import { PublishInput, cloudflareZones, getPublishRecord, publishStatus, publishTrip } from './publish'
 import { zodToJsonSchema } from 'zod-to-json-schema'
 import { outline, tools, toolsByName, type ToolCtx } from './tools'
@@ -129,21 +130,27 @@ export function createApp(ctx: AppContext) {
     .post('/api/trips/:id/duplicate', (c) => {
       const t = getTrip(ctx.db, c.req.param('id'))
       if (!t) return c.json({ error: 'not found' }, 404)
-      // fresh ids everywhere so the copy is fully independent
-      const copy: Trip = JSON.parse(JSON.stringify(t))
-      const remap = new Map<string, string>()
-      const nid = (old: string) => { if (!remap.has(old)) remap.set(old, nanoid(10)); return remap.get(old)! }
-      copy.id = nanoid(10)
-      copy.title = `${t.title} (copy)`
-      copy.slug = `${t.slug}-copy`
-      for (const d of copy.days) {
-        d.id = nid(d.id)
-        for (const it of d.items) {
-          if (it.type === 'place') it.place.id = nid(it.place.id)
-          else { it.leg.id = nid(it.leg.id); it.leg.fromPlaceId = nid(it.leg.fromPlaceId); it.leg.toPlaceId = nid(it.leg.toPlaceId) }
-        }
-      }
+      const copy: Trip = { ...cloneWithNewIds(t), title: `${t.title} (copy)`, slug: `${t.slug}-copy` }
       return c.json(saveTrip(ctx.db, copy))
+    })
+
+    // ---------- move a trip to another computer: one zip with the editable trip and its photos ----------
+    .get('/api/trips/:id/archive', (c) => {
+      const t = getTrip(ctx.db, c.req.param('id'))
+      if (!t) return c.json({ error: 'not found' }, 404)
+      const { zip } = buildArchive(t, photosDir)
+      const name = `${t.slug || 'trip'}.tripmap.zip`
+      return new Response(Buffer.from(zip), { headers: { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' } })
+    })
+    .post('/api/trips/import', async (c) => {
+      const file = (await c.req.parseBody())['file']
+      if (!(file instanceof File)) return c.json({ ok: false as const, error: 'No file received.' }, 400)
+      if (file.size > MAX_ARCHIVE_BYTES) return c.json({ ok: false as const, error: 'That file is too large to be a trip archive.' }, 413)
+      try {
+        return c.json({ ok: true as const, ...importArchive(ctx.db, photosDir, new Uint8Array(await file.arrayBuffer())) })
+      } catch (e) {
+        return c.json({ ok: false as const, error: (e as Error).message }, 400)
+      }
     })
 
     // ---------- photos ----------
@@ -283,16 +290,13 @@ export function createApp(ctx: AppContext) {
     .get('/preview/:id/*', async (c) => {
       const id = c.req.param('id')
       const rel = c.req.path.replace(PREVIEW_PATH, '').replace(`/preview/${id}`, '').replace(/^\//, '') || 'index.html'
-      // Same as the exported site: with a passphrase the data is encrypted and the visitor sees the passphrase page.
-      if (rel === 'trip.json' || rel === 'trip.enc') {
+      // Same files as the exported site: access.json exists only when the trip has a password.
+      if (rel === 'trip.json' || rel === 'access.json') {
         const t = getTrip(ctx.db, id)
         if (!t) return c.notFound()
         const { password, ...rest } = hideStats(t)
-        if (password) {
-          if (rel === 'trip.json') return c.notFound()
-          return c.json(await encryptJson(JSON.stringify(rest), password))
-        }
-        return rel === 'trip.json' ? c.json(rest) : c.notFound()
+        if (rel === 'access.json') return password ? c.json(makeAccess(password)) : c.notFound()
+        return c.json(rest)
       }
       if (rel.startsWith('photos/')) return serveFile(photosDir, rel.slice(7)) ?? c.notFound()
       return serveFile(ctx.viewerDist, rel) ?? c.notFound()

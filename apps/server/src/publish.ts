@@ -65,7 +65,7 @@ export interface PublishResult {
   project: string
   files: number
   uploaded: number
-  encrypted: boolean
+  protected: boolean
   dns: 'created' | 'exists'
   domain: DomainState
 }
@@ -106,7 +106,7 @@ export async function publishTrip(
   const url = `https://${hostname}`
   const record: PublishRecord = { ...o.input, url, project: project.name, publishedAt: new Date().toISOString() }
   settingSet(o.db, key(o.trip.id), JSON.stringify(record))
-  return { url, project: project.name, files: d.files, uploaded: d.uploaded, encrypted: exported.encrypted, dns, domain: state }
+  return { url, project: project.name, files: d.files, uploaded: d.uploaded, protected: exported.protected, dns, domain: state }
 }
 
 /** Certificate and domain state of an already published trip, for the "is it live yet?" check. */

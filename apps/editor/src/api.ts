@@ -26,3 +26,29 @@ export async function json<T>(res: Response): Promise<T> {
   if (!res.ok) throw new Error(`Request failed (${res.status})`)
   return (await res.json()) as T
 }
+
+/** Downloads the trip as a zip (editable trip + photos) that another computer's Trip Map Studio can import. */
+export async function downloadTripArchive(id: string): Promise<string> {
+  const r = await fetch(`${conn.base}/api/trips/${encodeURIComponent(id)}/archive`, { headers: { 'x-tms-token': conn.token } })
+  if (!r.ok) throw new Error(`Could not build the zip (${r.status})`)
+  const name = /filename="([^"]+)"/.exec(r.headers.get('content-disposition') ?? '')?.[1] ?? 'trip.tripmap.zip'
+  const url = URL.createObjectURL(await r.blob())
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  return name
+}
+
+export interface ImportedTrip { id: string; title: string; photoCount: number; copied: boolean }
+export async function importTripArchive(file: File): Promise<ImportedTrip> {
+  const fd = new FormData()
+  fd.append('file', file)
+  const r = await fetch(`${conn.base}/api/trips/import`, { method: 'POST', headers: { 'x-tms-token': conn.token }, body: fd })
+  const body = (await r.json().catch(() => ({}))) as Partial<ImportedTrip> & { ok?: boolean; error?: string }
+  if (!r.ok || !body.ok) throw new Error(body.error ?? `Import failed (${r.status})`)
+  return body as ImportedTrip
+}

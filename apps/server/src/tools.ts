@@ -139,7 +139,7 @@ export const tools: Tool[] = [
 
   tool({
     name: 'update_trip',
-    description: 'Change a trip\'s title, introduction (markdown), slug (export folder name), quote button, export passphrase, or which leg figures (distance, duration, elevation) the customer site shows. Pass password "" to remove the passphrase.',
+    description: 'Change a trip\'s title, introduction (markdown), slug (export folder name), quote button, the password visitors must enter, or which leg figures (distance, duration, elevation) the customer site shows. Pass password "" to remove the password.',
     input: z.object({
       tripId: TripId, title: z.string().optional(), intro: z.string().optional(), slug: z.string().optional(),
       ctaLabel: z.string().optional(), ctaUrl: z.string().optional(), password: z.string().optional(),
@@ -400,7 +400,7 @@ export const tools: Tool[] = [
 
   tool({
     name: 'export_trip',
-    description: 'Export a trip as a standalone static website folder and zip. If the trip has a password the trip data is encrypted (photos are not). Returns the folder and zip paths.',
+    description: 'Export a trip as a standalone static website folder and zip. If the trip has a password the site asks for it before showing the plan (a simple gate, nothing is encrypted). Returns the folder and zip paths.',
     input: z.object({ tripId: TripId, zip: z.boolean().default(true) }),
     run: async (a, ctx) => {
       const t = load(ctx, a.tripId)

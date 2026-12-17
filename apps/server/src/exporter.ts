@@ -1,7 +1,7 @@
 import { zipSync } from 'fflate'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { encryptJson, hideStats, type Trip } from '@tms/shared'
+import { hideStats, makeAccess, type Trip } from '@tms/shared'
 
 export function usedPhotoIds(trip: Trip): string[] {
   const ids = new Set<string>()
@@ -25,7 +25,7 @@ export interface ExportOptions {
 export interface ExportResult {
   folder: string
   zipPath?: string
-  encrypted: boolean
+  protected: boolean
   photoCount: number
 }
 
@@ -48,13 +48,10 @@ export async function exportTrip(o: ExportOptions): Promise<ExportResult> {
     if (existsSync(src)) { cpSync(src, join(photoDir, `${id}.webp`)); photoCount++ }
   }
 
+  // A password adds access.json (a salted hash the site checks); the trip data itself stays plain.
   const { password, ...rest } = hideStats(o.trip)
-  const json = JSON.stringify(rest)
-  if (password) {
-    writeFileSync(join(folder, 'trip.enc'), JSON.stringify(await encryptJson(json, password, o.iterations)))
-  } else {
-    writeFileSync(join(folder, 'trip.json'), json)
-  }
+  writeFileSync(join(folder, 'trip.json'), JSON.stringify(rest))
+  if (password) writeFileSync(join(folder, 'access.json'), JSON.stringify(makeAccess(password)))
 
   let zipPath: string | undefined
   if (o.zip) {
@@ -70,5 +67,5 @@ export async function exportTrip(o: ExportOptions): Promise<ExportResult> {
     zipPath = join(o.outDir, `${o.trip.slug}.zip`)
     writeFileSync(zipPath, zipSync(files))
   }
-  return { folder, zipPath, encrypted: !!password, photoCount }
+  return { folder, zipPath, protected: !!password, photoCount }
 }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import type { EncryptedBlob, Leg, Place, Trip } from '@tms/shared'
+import type { Access, Leg, Place, Trip } from '@tms/shared'
 import { loadTrip } from './loader'
 import { photoUrl, placeIndex, state } from './state'
 import { md } from './md'
@@ -11,7 +11,7 @@ import LegCard from './components/LegCard.vue'
 import PasswordGate from './components/PasswordGate.vue'
 
 const status = ref<'loading' | 'ready' | 'locked' | 'error'>('loading')
-const blob = ref<EncryptedBlob>()
+const access = ref<Access>()
 const errorMsg = ref('')
 const mapRef = ref<InstanceType<typeof MapView>>()
 const story = ref<HTMLElement>()
@@ -31,7 +31,7 @@ function setTrip(t: Trip) {
 onMounted(async () => {
   const r = await loadTrip()
   if (r.kind === 'ok') setTrip(r.trip)
-  else if (r.kind === 'locked') { blob.value = r.blob; status.value = 'locked' }
+  else if (r.kind === 'locked') { access.value = r.access; status.value = 'locked' }
   else { errorMsg.value = r.message; status.value = 'error' }
   window.addEventListener('hashchange', applyHash)
 })
@@ -105,7 +105,7 @@ watch(() => state.selected, () => {})
 <template>
   <div v-if="status === 'loading'" class="center-msg">Loading…</div>
   <div v-else-if="status === 'error'" class="center-msg">{{ errorMsg }}</div>
-  <PasswordGate v-else-if="status === 'locked' && blob" :blob="blob" @unlocked="setTrip" />
+  <PasswordGate v-else-if="status === 'locked' && access" :access="access" @unlocked="setTrip" />
 
   <div v-else-if="trip" class="layout">
     <aside class="map-col">

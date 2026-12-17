@@ -162,7 +162,7 @@ void dayOfSel
         <figure v-if="s.trip!.heroPhotoId"><img :src="photoSrc(s.trip!.heroPhotoId)" alt="" /><button @click="s.trip!.heroPhotoId = undefined">×</button></figure>
         <label class="drop">+ Choose<input type="file" accept="image/*" hidden @change="pickSingle($event, (id) => (s.trip!.heroPhotoId = id))" /></label>
       </div>
-      <p class="hint small">Passphrase protection is set when you export.</p>
+      <p class="hint small">The visitor password is set when you export.</p>
     </template>
   </div>
 </template>

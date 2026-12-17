@@ -8,7 +8,7 @@ const emit = defineEmits<{ close: [] }>()
 const s = useStudio()
 const busy = ref(false)
 const error = ref('')
-const result = ref<{ folder: string; zipPath?: string; encrypted: boolean; photoCount: number } | null>(null)
+const result = ref<{ folder: string; zipPath?: string; protected: boolean; photoCount: number } | null>(null)
 const protect = ref(!!s.trip?.password)
 
 function toggle() {
@@ -29,7 +29,7 @@ async function run() {
 }
 
 // ---------- publish to Cloudflare Pages ----------
-interface Published { url: string; encrypted?: boolean; files?: number; uploaded?: number; dns?: string; status?: string; statusError?: string }
+interface Published { url: string; protected?: boolean; files?: number; uploaded?: number; dns?: string; status?: string; statusError?: string }
 const zones = ref<{ id: string; name: string }[]>([])
 const zoneId = ref('')
 const subdomain = ref('')
@@ -74,7 +74,7 @@ async function publish() {
     const r = await api.api.trips[':id'].publish.$post({ param: { id: s.trip!.id }, json: { zoneId: zoneId.value, domain: zone.value!.name, subdomain: subdomain.value } })
     const body = (await r.json()) as any
     if (!r.ok || !body.ok) throw new Error(body.error ?? 'Publishing failed')
-    published.value = { url: body.url, encrypted: body.encrypted, files: body.files, uploaded: body.uploaded, dns: body.dns, status: body.domain.status, statusError: body.domain.error }
+    published.value = { url: body.url, protected: body.protected, files: body.files, uploaded: body.uploaded, dns: body.dns, status: body.domain.status, statusError: body.domain.error }
   } catch (e) { cfError.value = (e as Error).message } finally { publishing.value = false }
 }
 const hasShell = !!window.tms
@@ -87,13 +87,13 @@ const reveal = (p: string) => window.tms?.revealInFolder(p)
       <h3>Export “{{ s.trip!.title }}”</h3>
       <p class="hint">Creates a standalone website folder (and a zip) that you can upload anywhere. Routes are already saved, so the exported site never calls a routing service.</p>
 
-      <label class="check"><input v-model="protect" type="checkbox" @change="toggle" /> Protect with a passphrase</label>
+      <label class="check"><input v-model="protect" type="checkbox" @change="toggle" /> Protect with a password</label>
       <template v-if="protect && s.trip!.password">
         <div class="row">
           <input v-model="s.trip!.password" class="grow mono" />
           <button class="btn ghost small" type="button" @click="s.trip!.password = generatePassphrase()">New</button>
         </div>
-        <p class="hint">The trip text is encrypted in the browser. <b>Photos are not encrypted</b>: they have random file names, but anyone with a direct photo link can open it.</p>
+        <p class="hint">Visitors must enter it before the site shows the plan. This is a simple gate, not encryption: someone who knows the file addresses can still fetch the trip data and photos.</p>
       </template>
 
       <fieldset class="stats-opt">
@@ -106,7 +106,7 @@ const reveal = (p: string) => window.tms?.revealInFolder(p)
 
       <p v-if="error" class="err">{{ error }}</p>
       <div v-if="result" class="done">
-        <p><b>Exported</b> {{ result.photoCount }} photo{{ result.photoCount === 1 ? '' : 's' }}{{ result.encrypted ? ', encrypted' : '' }}.</p>
+        <p><b>Exported</b> {{ result.photoCount }} photo{{ result.photoCount === 1 ? '' : 's' }}{{ result.protected ? ', password protected' : '' }}.</p>
         <p class="mono small">{{ result.folder }}</p>
         <div class="row">
           <button v-if="hasShell" class="btn small" @click="reveal(result.folder)">Reveal in Finder</button>
@@ -129,7 +129,7 @@ const reveal = (p: string) => window.tms?.revealInFolder(p)
       <p v-if="cfError" class="err">{{ cfError }}</p>
       <div v-if="published" class="done">
         <p><b>{{ published.files ? 'Published' : 'Last published to' }}</b> <a :href="published.url" target="_blank" rel="noreferrer">{{ published.url }}</a></p>
-        <p v-if="published.files" class="small">{{ published.files }} files, {{ published.uploaded }} new{{ published.encrypted ? ', trip text encrypted' : '' }}.</p>
+        <p v-if="published.files" class="small">{{ published.files }} files, {{ published.uploaded }} new{{ published.protected ? ', password protected' : '' }}.</p>
         <p v-if="published.status" class="small">Domain status: <b>{{ published.status }}</b><template v-if="published.status !== 'active'"> (the certificate can take a few minutes) <a href="#" @click.prevent="refreshStatus">Check again</a></template><template v-if="published.statusError"> — {{ published.statusError }}</template></p>
       </div>
 

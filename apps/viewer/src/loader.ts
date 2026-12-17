@@ -1,8 +1,8 @@
-import { decryptJson, decryptWithKey, exportKeyB64, importKeyB64, TripSchema, type EncryptedBlob, type Trip } from '@tms/shared'
+import { checkPassword, TripSchema, type Access, type Trip } from '@tms/shared'
 
 export type LoadResult =
   | { kind: 'ok'; trip: Trip }
-  | { kind: 'locked'; blob: EncryptedBlob }
+  | { kind: 'locked'; access: Access }
   | { kind: 'error'; message: string }
 
 async function tryFetch(url: string): Promise<Response | undefined> {
@@ -14,41 +14,34 @@ async function tryFetch(url: string): Promise<Response | undefined> {
   }
 }
 
-const storeKey = (b: EncryptedBlob) => `tms-key:${b.salt}`
+/** A visitor who ticked "remember" is let in on this device until the password changes (the hash changes with it). */
+const rememberKey = (a: Access) => `tms-access:${a.hash}`
+const remembered = (a: Access) => { try { return localStorage.getItem(rememberKey(a)) === '1' } catch { return false } }
 
+async function fetchTrip(): Promise<LoadResult> {
+  const r = await tryFetch('trip.json')
+  if (!r) return { kind: 'error', message: 'No trip data was found next to this page.' }
+  try {
+    return { kind: 'ok', trip: TripSchema.parse(await r.json()) }
+  } catch {
+    return { kind: 'error', message: 'This trip file could not be read.' }
+  }
+}
+
+/** access.json exists only for a trip with a password: then the visitor is asked for it first. */
 export async function loadTrip(): Promise<LoadResult> {
-  const plain = await tryFetch('trip.json')
-  if (plain) {
-    try {
-      return { kind: 'ok', trip: TripSchema.parse(await plain.json()) }
-    } catch (e) {
-      return { kind: 'error', message: 'This trip file could not be read.' }
-    }
+  const gate = await tryFetch('access.json')
+  if (gate) {
+    const access = (await gate.json()) as Access
+    if (!remembered(access)) return { kind: 'locked', access }
   }
-  const enc = await tryFetch('trip.enc')
-  if (!enc) return { kind: 'error', message: 'No trip data was found next to this page.' }
-  const blob = (await enc.json()) as EncryptedBlob
-  // try a remembered key first
-  const saved = localStorage.getItem(storeKey(blob))
-  if (saved) {
-    try {
-      const json = await decryptWithKey(blob, await importKeyB64(saved))
-      return { kind: 'ok', trip: TripSchema.parse(JSON.parse(json)) }
-    } catch {
-      localStorage.removeItem(storeKey(blob))
-    }
-  }
-  return { kind: 'locked', blob }
+  return fetchTrip()
 }
 
 /** Returns the trip, or undefined for a wrong password. */
-export async function unlock(blob: EncryptedBlob, password: string, remember: boolean): Promise<Trip | undefined> {
-  try {
-    const json = await decryptJson(blob, password)
-    const trip = TripSchema.parse(JSON.parse(json))
-    if (remember) localStorage.setItem(storeKey(blob), await exportKeyB64(blob, password))
-    return trip
-  } catch {
-    return undefined
-  }
+export async function unlock(access: Access, password: string, remember: boolean): Promise<Trip | undefined> {
+  if (!checkPassword(access, password)) return undefined
+  if (remember) { try { localStorage.setItem(rememberKey(access), '1') } catch { /* private mode: just ask again next time */ } }
+  const r = await fetchTrip()
+  return r.kind === 'ok' ? r.trip : undefined
 }

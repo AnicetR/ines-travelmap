@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync, rmSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { hc } from 'hono/client'
-import { buildSampleTrip, decryptJson, TripSchema } from '@tms/shared'
+import { buildSampleTrip, checkPassword, TripSchema } from '@tms/shared'
 import { createApp, openDb, type AppType } from '../src/index'
 import { exportTrip } from '../src/exporter'
 import { fossgisThrottle } from '../src/providers/throttle'
@@ -87,30 +87,21 @@ describe('server api', () => {
     expect(JSON.stringify(s)).not.toContain('abc123')
   })
 
-  it('keeps the passphrase out of the preview', async () => {
-    const list = await (await call('/api/trips')).json() as any[]
-    const id = list[0].id
-    const withPw = { ...buildSampleTrip(), id, password: 'hunter2' }
-    await call(`/api/trips/${id}`, { method: 'PUT', body: JSON.stringify(withPw) })
-    const plain = await (await call(`/preview/${id}/trip.json`)).text()
-    expect(plain).not.toContain('100 Views') // protected trips are previewed encrypted, see the next test
-    const body = await (await call(`/preview/${id}/trip.enc`)).text()
-    expect(body).not.toContain('100 Views')
-    expect(body).not.toContain('hunter2')
-    expect(typeof hc<AppType>).toBe('function')
-  })
-
-  it('previews a protected trip the way visitors get it: encrypted, behind the passphrase page', async () => {
+  it('previews a protected trip like the exported site: plain data plus access.json, never the password', async () => {
     const id = ((await (await call('/api/trips')).json()) as any[])[0].id
     await call(`/api/trips/${id}`, { method: 'PUT', body: JSON.stringify({ ...buildSampleTrip(), id, password: 'open sesame' }) })
-    expect((await call(`/preview/${id}/trip.json`)).status).toBe(404)
-    const blob = await (await call(`/preview/${id}/trip.enc`)).json()
-    expect(JSON.stringify(blob)).not.toContain('100 Views')
-    expect(JSON.parse(await decryptJson(blob, 'open sesame')).title).toBe(buildSampleTrip().title)
-    expect(JSON.parse(await decryptJson(blob, 'open sesame')).password).toBeUndefined()
-    // without a passphrase the preview is plain again
-    await call(`/api/trips/${id}`, { method: 'PUT', body: JSON.stringify({ ...buildSampleTrip(), id }) })
+    const data = await (await call(`/preview/${id}/trip.json`)).text()
+    expect(data).toContain('100 Views')
+    expect(data).not.toContain('sesame')
+    const access = await (await call(`/preview/${id}/access.json`)).json()
+    expect(JSON.stringify(access)).not.toContain('sesame')
+    expect(checkPassword(access, 'open sesame')).toBe(true)
+    expect(checkPassword(access, 'nope')).toBe(false)
     expect((await call(`/preview/${id}/trip.enc`)).status).toBe(404)
+    expect(typeof hc<AppType>).toBe('function')
+    // without a password there is no gate
+    await call(`/api/trips/${id}`, { method: 'PUT', body: JSON.stringify({ ...buildSampleTrip(), id }) })
+    expect((await call(`/preview/${id}/access.json`)).status).toBe(404)
     expect((await call(`/preview/${id}/trip.json`)).status).toBe(200)
   })
 
@@ -149,22 +140,27 @@ describe('export', () => {
   it('writes a plain trip.json and no sample data leak', async () => {
     const trip = { ...buildSampleTrip(), slug: 'plain' }
     const r = await exportTrip({ ...base(), trip, zip: true })
-    expect(r.encrypted).toBe(false)
+    expect(r.protected).toBe(false)
     expect(JSON.parse(readFileSync(join(r.folder, 'trip.json'), 'utf8')).title).toBe('100 Views of Mount Fuji')
     expect(existsSync(r.zipPath!)).toBe(true)
   })
 
-  it('encrypts when a password is set and removes plain trip.json', async () => {
+  it('adds access.json (a salted hash) when a password is set, and keeps trip.json plain', async () => {
     const trip = { ...buildSampleTrip(), slug: 'locked', password: 'amber-maple-river-cedar' }
-    const r = await exportTrip({ ...base(), trip, iterations: 1000 })
-    expect(r.encrypted).toBe(true)
-    expect(existsSync(join(r.folder, 'trip.json'))).toBe(false)
-    const raw = readFileSync(join(r.folder, 'trip.enc'), 'utf8')
-    expect(raw).not.toContain('Fuji')
-    expect(raw).not.toContain('amber-maple')
-    const json = await decryptJson(JSON.parse(raw), 'amber-maple-river-cedar')
-    const out = JSON.parse(json)
+    const r = await exportTrip({ ...base(), trip })
+    expect(r.protected).toBe(true)
+    const out = JSON.parse(readFileSync(join(r.folder, 'trip.json'), 'utf8'))
     expect(out.title).toBe('100 Views of Mount Fuji')
     expect(out.password).toBeUndefined()
+    const raw = readFileSync(join(r.folder, 'access.json'), 'utf8')
+    expect(raw).not.toContain('amber-maple')
+    expect(checkPassword(JSON.parse(raw), 'amber-maple-river-cedar')).toBe(true)
+    expect(checkPassword(JSON.parse(raw), 'amber-maple')).toBe(false)
+    expect(existsSync(join(r.folder, 'trip.enc'))).toBe(false)
+  })
+
+  it('has no access.json without a password', async () => {
+    const r = await exportTrip({ ...base(), trip: { ...buildSampleTrip(), slug: 'open' } })
+    expect(existsSync(join(r.folder, 'access.json'))).toBe(false)
   })
 })

@@ -42,11 +42,15 @@ function sqliteBinding(): string {
   return file
 }
 
+/** Dev runs (no packaged icon yet) use the PNG in build/. Packaged builds get theirs from electron-builder (icon.icns / icon.ico). */
+const devIcon = resolve(here, '../../build/icon.png')
+
 let port = 0
 async function createWindow() {
   const editorUrl = process.env.TMS_EDITOR_URL
   const win = new BrowserWindow({
     width: 1440, height: 900, minWidth: 1100, minHeight: 640,
+    ...(!app.isPackaged && existsSync(devIcon) ? { icon: devIcon } : {}),
     title: 'Trip Map Studio', backgroundColor: '#faf9f5',
     webPreferences: {
       preload: join(here, '../preload/index.cjs'),
@@ -78,6 +82,7 @@ app.whenReady().then(async () => {
     return r.canceled ? [] : r.filePaths
   })
 
+  if (process.platform === 'darwin' && !app.isPackaged && existsSync(devIcon)) app.dock?.setIcon(devIcon)
   await createWindow()
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow() })
   app.on('before-quit', () => srv.close())

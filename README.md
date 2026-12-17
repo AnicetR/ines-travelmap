@@ -1,6 +1,6 @@
 # Trip Map Studio
 
-An Electron desktop app for building client trip maps (days, places, hikes, trains, car and taxi legs) and exporting each trip as a standalone static website, optionally behind a passphrase. See [PLAN.md](PLAN.md) for scope and status.
+An Electron desktop app for building client trip maps (days, places, hikes, trains, car and taxi legs) and exporting each trip as a standalone static website, optionally behind a password page. See [PLAN.md](PLAN.md) for scope and status.
 
 ## Run it
 
@@ -33,7 +33,7 @@ One-time setup on Cloudflare:
 2. My Profile → API Tokens → Create Custom Token, with: **Account · Cloudflare Pages · Edit**, **Zone · DNS · Edit**, **Zone · Zone · Read**. Scope the zone permissions to the domain you will publish on.
 3. Paste the token in **Settings → Publishing**. It is stored encrypted, never shown again, and never goes into a seed. The account id is looked up from the token; enter it in Settings only if the token sees several accounts.
 
-Free plan limits that matter here: 20,000 files and 25 MiB per file per site, 100 projects per account. The trip text is only encrypted if you set a passphrase; photos never are.
+Free plan limits that matter here: 20,000 files and 25 MiB per file per site, 100 projects per account. The site only asks for a password if you set one; photos never are.
 
 ## Distance, duration and elevation on the customer site
 

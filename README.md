@@ -55,7 +55,9 @@ The leg figures are estimates, so they are off by default. In **Export** (also u
 
 A fresh data folder starts with a trip and your router and server settings, so the app opens ready to use. `pnpm seed:export` writes them to `apps/server/seed/` from the current data (the most recently edited trip, or `--trip <id|title>`). It never includes API keys or a trip's export passphrase. The seed is applied once per data folder: it adds trips that are not there yet and fills settings that are not set, never overwrites, and does not come back after you delete the trip.
 
-`pnpm --filter @tms/desktop dist` bundles the seed into the app and stops with a message if none has been exported. The seed folder is git-ignored because it holds a real trip and this repository is public. The dev server (`pnpm dev:server`) and `pnpm dev:desktop` use it too when their data folder is new.
+`pnpm build:macos` builds the installer: `apps/desktop/release/Trip Map Studio-<version>-<arch>.dmg`, with the app icon from `apps/desktop/build/icon.icns` (replace `icon.svg`/`icon.icns` there to change it). Opening the DMG shows a drag-to-Applications window; its background is drawn by `pnpm --filter @tms/desktop dmg:background` (`scripts/make-dmg-background.mjs`) and the icon positions are `dmg.contents` in `apps/desktop/package.json`. It builds the viewer and editor first and is unsigned unless a Developer ID certificate is in your keychain, so on another Mac the first launch needs right-click → Open.
+
+`pnpm --filter @tms/desktop dist` (and `build:macos`) bundles the seed into the app and stops with a message if none has been exported. The seed folder is git-ignored because it holds a real trip and this repository is public. The dev server (`pnpm dev:server`) and `pnpm dev:desktop` use it too when their data folder is new.
 
 ## MCP server
 

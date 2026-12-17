@@ -8,6 +8,7 @@
     "build:viewer": "pnpm --filter @tms/viewer build",
     "dev:server": "pnpm --filter @tms/server dev",
     "dev:editor": "pnpm --filter @tms/editor dev",
+    "build:macos": "pnpm --filter @tms/desktop build:macos",
     "dev:desktop": "pnpm --filter @tms/desktop dev",
     "test": "vitest run",
     "typecheck": "pnpm -r typecheck",

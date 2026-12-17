@@ -1,0 +1,30 @@
+{
+  "name": "@tms/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "out/main/index.js",
+  "description": "Trip Map Studio",
+  "scripts": {
+    "dev": "electron-vite build && TMS_EDITOR_URL=http://localhost:5173 electron .",
+    "build": "electron-vite build",
+    "start": "electron-vite build && electron .",
+    "dist": "pnpm --filter @tms/viewer build && pnpm --filter @tms/editor build && electron-vite build && electron-builder",
+    "typecheck": "tsc -p . --noEmit",
+    "rebuild:native": "electron-rebuild -f -w better-sqlite3 && echo 'better-sqlite3 now built for Electron. Run: pnpm rebuild better-sqlite3 (from the repo root) before running tests again.'"
+  },
+  "dependencies": {
+    "@tms/server": "workspace:*",
+    "@tms/shared": "workspace:*",
+    "better-sqlite3": "^11.5.0",
+    "sharp": "^0.33.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
+    "electron-vite": "^2.3.0",
+    "vite": "^5.4.0",
+    "@electron/rebuild": "^3.7.0"
+  }
+}

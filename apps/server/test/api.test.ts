@@ -87,16 +87,31 @@ describe('server api', () => {
     expect(JSON.stringify(s)).not.toContain('abc123')
   })
 
-  it('serves the preview with the current trip and no password leak', async () => {
+  it('keeps the passphrase out of the preview', async () => {
     const list = await (await call('/api/trips')).json() as any[]
     const id = list[0].id
     const withPw = { ...buildSampleTrip(), id, password: 'hunter2' }
     await call(`/api/trips/${id}`, { method: 'PUT', body: JSON.stringify(withPw) })
-    const r = await call(`/preview/${id}/trip.json`)
-    const body = await r.text()
-    expect(body).toContain('100 Views')
+    const plain = await (await call(`/preview/${id}/trip.json`)).text()
+    expect(plain).not.toContain('100 Views') // protected trips are previewed encrypted, see the next test
+    const body = await (await call(`/preview/${id}/trip.enc`)).text()
+    expect(body).not.toContain('100 Views')
     expect(body).not.toContain('hunter2')
     expect(typeof hc<AppType>).toBe('function')
+  })
+
+  it('previews a protected trip the way visitors get it: encrypted, behind the passphrase page', async () => {
+    const id = ((await (await call('/api/trips')).json()) as any[])[0].id
+    await call(`/api/trips/${id}`, { method: 'PUT', body: JSON.stringify({ ...buildSampleTrip(), id, password: 'open sesame' }) })
+    expect((await call(`/preview/${id}/trip.json`)).status).toBe(404)
+    const blob = await (await call(`/preview/${id}/trip.enc`)).json()
+    expect(JSON.stringify(blob)).not.toContain('100 Views')
+    expect(JSON.parse(await decryptJson(blob, 'open sesame')).title).toBe(buildSampleTrip().title)
+    expect(JSON.parse(await decryptJson(blob, 'open sesame')).password).toBeUndefined()
+    // without a passphrase the preview is plain again
+    await call(`/api/trips/${id}`, { method: 'PUT', body: JSON.stringify({ ...buildSampleTrip(), id }) })
+    expect((await call(`/preview/${id}/trip.enc`)).status).toBe(404)
+    expect((await call(`/preview/${id}/trip.json`)).status).toBe(200)
   })
 
   it('loads the preview page and its files from an iframe with no header and no cookie', async () => {

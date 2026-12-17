@@ -7,7 +7,7 @@ import sharp from 'sharp'
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, normalize } from 'node:path'
 import {
-  LegModeSchema, LngLatSchema, TripSchema, parseGpx, ascentDescent, hikeDurationS, pathDistance,
+  LegModeSchema, LngLatSchema, TripSchema, encryptJson, parseGpx, ascentDescent, hikeDurationS, pathDistance,
   type Trip
 } from '@tms/shared'
 import { cacheGet, cacheSet, deleteTrip, getTrip, listTrips, saveTrip, type Db } from './db'
@@ -280,16 +280,20 @@ export function createApp(ctx: AppContext) {
     })
 
     // ---------- preview: the real viewer with the current trip ----------
-    .get('/preview/:id/*', (c) => {
+    .get('/preview/:id/*', async (c) => {
       const id = c.req.param('id')
       const rel = c.req.path.replace(PREVIEW_PATH, '').replace(`/preview/${id}`, '').replace(/^\//, '') || 'index.html'
-      if (rel === 'trip.json') {
+      // Same as the exported site: with a passphrase the data is encrypted and the visitor sees the passphrase page.
+      if (rel === 'trip.json' || rel === 'trip.enc') {
         const t = getTrip(ctx.db, id)
         if (!t) return c.notFound()
-        const { password: _pw, ...rest } = t
-        return c.json(rest)
+        const { password, ...rest } = t
+        if (password) {
+          if (rel === 'trip.json') return c.notFound()
+          return c.json(await encryptJson(JSON.stringify(rest), password))
+        }
+        return rel === 'trip.json' ? c.json(rest) : c.notFound()
       }
-      if (rel === 'trip.enc') return c.notFound()
       if (rel.startsWith('photos/')) return serveFile(photosDir, rel.slice(7)) ?? c.notFound()
       return serveFile(ctx.viewerDist, rel) ?? c.notFound()
     })

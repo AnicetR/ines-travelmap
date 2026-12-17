@@ -1,0 +1,1002 @@
+{
+  "id": "sample-fuji",
+  "slug": "fuji-sample",
+  "title": "100 Views of Mount Fuji",
+  "intro": "A slow journey around the mountain: ropeways over Hakone, a lake cruise, ryokan evenings, and the classic views from **Chureito Pagoda**.\n\nThis is sample data for the viewer, with straight-line routes.",
+  "cta": {
+    "label": "View Quote",
+    "url": "https://example.com/quote"
+  },
+  "days": [
+    {
+      "id": "d9",
+      "title": "ODAWARA–HAKONE",
+      "date": "2027-04-12",
+      "summary": "- Meet at **Odawara Station** and head into the mountains\n- Ropeway over the steaming **Owakudani** valley\n- Lake Ashi cruise, then a quiet walk under the cedars\n- Dinner and onsen at the ryokan",
+      "items": [
+        {
+          "type": "place",
+          "place": {
+            "id": "pl1",
+            "kind": "station",
+            "name": "Odawara Station",
+            "coord": [
+              139.1552,
+              35.2563
+            ],
+            "photoIds": [],
+            "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Odawara%20Station",
+            "description": "Shinkansen and Tokaido Line hub. Meet your driver here."
+          }
+        },
+        {
+          "type": "leg",
+          "leg": {
+            "id": "lg10",
+            "mode": "train",
+            "fromPlaceId": "pl1",
+            "toPlaceId": "pl2",
+            "via": [
+              [
+                139.135,
+                35.248
+              ]
+            ],
+            "path": {
+              "source": "straight",
+              "coords": [
+                [
+                  139.1552,
+                  35.2563
+                ],
+                [
+                  139.135,
+                  35.248
+                ],
+                [
+                  139.107,
+                  35.2325
+                ]
+              ],
+              "inputHash": "d6f6ed14"
+            },
+            "distanceM": 5125.285461241145,
+            "durationS": 900,
+            "label": "Hakone Tozan Line",
+            "note": "Departs 09:12 · 15 min"
+          }
+        },
+        {
+          "type": "place",
+          "place": {
+            "id": "pl2",
+            "kind": "station",
+            "name": "Hakone-Yumoto Station",
+            "coord": [
+              139.107,
+              35.2325
+            ],
+            "photoIds": [],
+            "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Hakone-Yumoto%20Station",
+            "description": "Gateway to Hakone. Local shops and manju bakeries line the street towards the river."
+          }
+        },
+        {
+          "type": "leg",
+          "leg": {
+            "id": "lg11",
+            "mode": "train",
+            "fromPlaceId": "pl2",
+            "toPlaceId": "pl3",
+            "via": [
+              [
+                139.09,
+                35.235
+              ],
+              [
+                139.07,
+                35.242
+              ]
+            ],
+            "path": {
+              "source": "straight",
+              "coords": [
+                [
+                  139.107,
+                  35.2325
+                ],
+                [
+                  139.09,
+                  35.235
+                ],
+                [
+                  139.07,
+                  35.242
+                ],
+                [
+                  139.0536,
+                  35.2506
+                ]
+              ],
+              "inputHash": "034101ce"
+            },
+            "distanceM": 5314.860117822258,
+            "durationS": 2400,
+            "label": "Hakone Tozan Railway",
+            "note": "Switchbacks through hydrangea slopes"
+          }
+        },
+        {
+          "type": "place",
+          "place": {
+            "id": "pl3",
+            "kind": "station",
+            "name": "Gora Station",
+            "coord": [
+              139.0536,
+              35.2506
+            ],
+            "photoIds": [],
+            "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Gora%20Station",
+            "description": "Top of the Hakone Tozan Railway, where the funicular starts."
+          }
+        },
+        {
+          "type": "leg",
+          "leg": {
+            "id": "lg12",
+            "mode": "cablecar",
+            "fromPlaceId": "pl3",
+            "toPlaceId": "pl4",
+            "via": [
+              [
+                139.03,
+                35.248
+              ],
+              [
+                139.005,
+                35.247
+              ]
+            ],
+            "path": {
+              "source": "straight",
+              "coords": [
+                [
+                  139.0536,
+                  35.2506
+                ],
+                [
+                  139.03,
+                  35.248
+                ],
+                [
+                  139.005,
+                  35.247
+                ],
+                [
+                  138.9984,
+                  35.244
+                ]
+              ],
+              "inputHash": "2775ce6b"
+            },
+            "distanceM": 5121.355235440034,
+            "durationS": 1500,
+            "label": "Funicular and Hakone Ropeway"
+          }
+        },
+        {
+          "type": "place",
+          "place": {
+            "id": "pl4",
+            "kind": "viewpoint",
+            "name": "Owakudani Valley",
+            "coord": [
+              138.9984,
+              35.244
+            ],
+            "photoIds": [],
+            "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Owakudani%20Valley",
+            "highlight": "Volcanic valley",
+            "description": "Sulphur vents, a short boardwalk, and the famous black eggs. On a clear morning **Mount Fuji** rises straight behind the steam.",
+            "website": "https://www.hakone-ropeway.com"
+          }
+        },
+        {
+          "type": "leg",
+          "leg": {
+            "id": "lg13",
+            "mode": "cablecar",
+            "fromPlaceId": "pl4",
+            "toPlaceId": "pl5",
+            "via": [],
+            "path": {
+              "source": "straight",
+              "coords": [
+                [
+                  138.9984,
+                  35.244
+                ],
+                [
+                  138.9857,
+                  35.2266
+                ]
+              ],
+              "inputHash": "83ab8fb5"
+            },
+            "distanceM": 2252.527612893073,
+            "durationS": 1000,
+            "label": "Hakone Ropeway"
+          }
+        },
+        {
+          "type": "place",
+          "place": {
+            "id": "pl5",
+            "kind": "station",
+            "name": "Togendai Port",
+            "coord": [
+              138.9857,
+              35.2266
+            ],
+            "photoIds": [],
+            "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Togendai%20Port",
+            "description": "Board the Lake Ashi sightseeing ship here."
+          }
+        },
+        {
+          "type": "leg",
+          "leg": {
+            "id": "lg14",
+            "mode": "ferry",
+            "fromPlaceId": "pl5",
+            "toPlaceId": "pl6",
+            "via": [
+              [
+                139,
+                35.215
+              ]
+            ],
+            "path": {
+              "source": "straight",
+              "coords": [
+                [
+                  138.9857,
+                  35.2266
+                ],
+                [
+                  139,
+                  35.215
+                ],
+                [
+                  139.023,
+                  35.1999
+                ]
+              ],
+              "inputHash": "19b5afe9"
+            },
+            "distanceM": 4511.251231666355,
+            "durationS": 1500,
+            "label": "Lake Ashi cruise",
+            "note": "Pirate-ship style sightseeing boat"
+          }
+        },
+        {
+          "type": "place",
+          "place": {
+            "id": "pl6",
+            "kind": "checkpoint",
+            "name": "Moto-Hakone Port",
+            "coord": [
+              139.023,
+              35.1999
+            ],
+            "photoIds": [],
+            "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Moto-Hakone%20Port",
+            "description": "Arrival point across the lake, close to the old cedar avenue."
+          }
+        },
+        {
+          "type": "leg",
+          "leg": {
+            "id": "lg15",
+            "mode": "walk",
+            "fromPlaceId": "pl6",
+            "toPlaceId": "pl7",
+            "via": [
+              [
+                139.0262,
+                35.2012
+              ]
+            ],
+            "path": {
+              "source": "straight",
+              "coords": [
+                [
+                  139.023,
+                  35.1999
+                ],
+                [
+                  139.0262,
+                  35.2012
+                ],
+                [
+                  139.03,
+                  35.203
+                ]
+              ],
+              "inputHash": "b3100515"
+            },
+            "distanceM": 723.7965634585771,
+            "label": "Cedar avenue"
+          }
+        },
+        {
+          "type": "place",
+          "place": {
+            "id": "pl7",
+            "kind": "viewpoint",
+            "name": "Old Tokaido Cedar Avenue",
+            "coord": [
+              139.03,
+              35.203
+            ],
+            "photoIds": [],
+            "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Old%20Tokaido%20Cedar%20Avenue",
+            "highlight": "Edo-period road",
+            "description": "Four hundred year old cedars line a stretch of the original Tokaido highway."
+          }
+        },
+        {
+          "type": "leg",
+          "leg": {
+            "id": "lg16",
+            "mode": "walk",
+            "fromPlaceId": "pl7",
+            "toPlaceId": "pl8",
+            "via": [
+              [
+                139.0285,
+                35.2025
+              ]
+            ],
+            "path": {
+              "source": "straight",
+              "coords": [
+                [
+                  139.03,
+                  35.203
+                ],
+                [
+                  139.0285,
+                  35.2025
+                ],
+                [
+                  139.0262,
+                  35.202
+                ]
+              ],
+              "inputHash": "4b3c25a1"
+            },
+            "distanceM": 363.4403470761532
+          }
+        },
+        {
+          "type": "place",
+          "place": {
+            "id": "pl8",
+            "kind": "lodging",
+            "name": "Hakone Lakeside Ryokan",
+            "coord": [
+              139.0262,
+              35.202
+            ],
+            "photoIds": [],
+            "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Hakone%20Lakeside%20Ryokan",
+            "highlight": "Selected lodging",
+            "description": "Traditional ryokan with a private onsen and kaiseki dinner. Rooms face the lake, with Fuji visible on clear evenings.",
+            "website": "https://example.com/ryokan",
+            "phone": "+81 460 00 0000",
+            "address": "Moto-Hakone, Hakone, Kanagawa"
+          }
+        }
+      ]
+    },
+    {
+      "id": "d21",
+      "title": "HAKONE–KAWAGUCHIKO",
+      "date": "2027-04-13",
+      "summary": "- Private car through the **Gotemba** plain\n- Soba lunch with a view of the mountain\n- Arrive at Lake Kawaguchi in time for sunset\n- Evening free to walk the lakeshore",
+      "items": [
+        {
+          "type": "place",
+          "place": {
+            "id": "pl8",
+            "kind": "lodging",
+            "name": "Hakone Lakeside Ryokan",
+            "coord": [
+              139.0262,
+              35.202
+            ],
+            "photoIds": [],
+            "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Hakone%20Lakeside%20Ryokan",
+            "highlight": "Selected lodging",
+            "description": "Traditional ryokan with a private onsen and kaiseki dinner. Rooms face the lake, with Fuji visible on clear evenings.",
+            "website": "https://example.com/ryokan",
+            "phone": "+81 460 00 0000",
+            "address": "Moto-Hakone, Hakone, Kanagawa"
+          }
+        },
+        {
+          "type": "leg",
+          "leg": {
+            "id": "lg22",
+            "mode": "taxi",
+            "fromPlaceId": "pl8",
+            "toPlaceId": "pl17",
+            "via": [
+              [
+                139.001,
+                35.24
+              ],
+              [
+                138.96,
+                35.28
+              ]
+            ],
+            "path": {
+              "source": "straight",
+              "coords": [
+                [
+                  139.0262,
+                  35.202
+                ],
+                [
+                  139.001,
+                  35.24
+                ],
+                [
+                  138.96,
+                  35.28
+                ],
+                [
+                  138.9344,
+                  35.3076
+                ]
+              ],
+              "inputHash": "5944c4bf"
+            },
+            "distanceM": 14454.97812420742,
+            "durationS": 3600,
+            "label": "Private taxi",
+            "note": "About 1 h"
+          }
+        },
+        {
+          "type": "place",
+          "place": {
+            "id": "pl17",
+            "kind": "restaurant",
+            "name": "Gotemba Soba Lunch",
+            "coord": [
+              138.9344,
+              35.3076
+            ],
+            "photoIds": [],
+            "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Gotemba%20Soba%20Lunch",
+            "highlight": "Lunch stop",
+            "description": "Handmade soba with a view of Fuji across the plain."
+          }
+        },
+        {
+          "type": "leg",
+          "leg": {
+            "id": "lg23",
+            "mode": "car",
+            "fromPlaceId": "pl17",
+            "toPlaceId": "pl18",
+            "via": [
+              [
+                138.87,
+                35.36
+              ],
+              [
+                138.82,
+                35.43
+              ]
+            ],
+            "path": {
+              "source": "straight",
+              "coords": [
+                [
+                  138.9344,
+                  35.3076
+                ],
+                [
+                  138.87,
+                  35.36
+                ],
+                [
+                  138.82,
+                  35.43
+                ],
+                [
+                  138.7686,
+                  35.4985
+                ]
+              ],
+              "inputHash": "3a674969"
+            },
+            "distanceM": 26184.615872538263,
+            "durationS": 4500,
+            "label": "Private taxi",
+            "note": "About 1 h 15"
+          }
+        },
+        {
+          "type": "place",
+          "place": {
+            "id": "pl18",
+            "kind": "station",
+            "name": "Kawaguchiko Station",
+            "coord": [
+              138.7686,
+              35.4985
+            ],
+            "photoIds": [],
+            "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Kawaguchiko%20Station",
+            "description": "Main station for the Five Lakes area. Rental bikes and buses leave from here."
+          }
+        },
+        {
+          "type": "leg",
+          "leg": {
+            "id": "lg24",
+            "mode": "walk",
+            "fromPlaceId": "pl18",
+            "toPlaceId": "pl20",
+            "via": [
+              [
+                138.766,
+                35.501
+              ]
+            ],
+            "path": {
+              "source": "straight",
+              "coords": [
+                [
+                  138.7686,
+                  35.4985
+                ],
+                [
+                  138.766,
+                  35.501
+                ],
+                [
+                  138.764,
+                  35.504
+                ]
+              ],
+              "inputHash": "4c0ec37a"
+            },
+            "distanceM": 743.7936995257949
+          }
+        },
+        {
+          "type": "place",
+          "place": {
+            "id": "pl20",
+            "kind": "cafe",
+            "name": "Lakeside Coffee",
+            "coord": [
+              138.764,
+              35.504
+            ],
+            "photoIds": [],
+            "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Lakeside%20Coffee",
+            "description": "Small roaster by the water. Good spot for the late afternoon light."
+          }
+        },
+        {
+          "type": "leg",
+          "leg": {
+            "id": "lg25",
+            "mode": "walk",
+            "fromPlaceId": "pl20",
+            "toPlaceId": "pl19",
+            "via": [
+              [
+                138.76,
+                35.506
+              ]
+            ],
+            "path": {
+              "source": "straight",
+              "coords": [
+                [
+                  138.764,
+                  35.504
+                ],
+                [
+                  138.76,
+                  35.506
+                ],
+                [
+                  138.7576,
+                  35.5086
+                ]
+              ],
+              "inputHash": "ad5a548e"
+            },
+            "distanceM": 786.5537187568702
+          }
+        },
+        {
+          "type": "place",
+          "place": {
+            "id": "pl19",
+            "kind": "lodging",
+            "name": "Lakeside Fuji View Hotel",
+            "coord": [
+              138.7576,
+              35.5086
+            ],
+            "photoIds": [],
+            "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Lakeside%20Fuji%20View%20Hotel",
+            "highlight": "Selected lodging",
+            "description": "Every room faces Mount Fuji across Lake Kawaguchi. Rooftop open-air bath.",
+            "website": "https://example.com/fuji-hotel",
+            "phone": "+81 555 00 0000"
+          }
+        }
+      ]
+    },
+    {
+      "id": "d30",
+      "title": "KAWAGUCHIKO",
+      "date": "2027-04-14",
+      "summary": "- Morning train to **Shimoyoshida**\n- Climb to **Chureito Pagoda** for the classic view\n- Afternoon at **Oishi Park** on the lake",
+      "items": [
+        {
+          "type": "place",
+          "place": {
+            "id": "pl19",
+            "kind": "lodging",
+            "name": "Lakeside Fuji View Hotel",
+            "coord": [
+              138.7576,
+              35.5086
+            ],
+            "photoIds": [],
+            "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Lakeside%20Fuji%20View%20Hotel",
+            "highlight": "Selected lodging",
+            "description": "Every room faces Mount Fuji across Lake Kawaguchi. Rooftop open-air bath.",
+            "website": "https://example.com/fuji-hotel",
+            "phone": "+81 555 00 0000"
+          }
+        },
+        {
+          "type": "leg",
+          "leg": {
+            "id": "lg31",
+            "mode": "train",
+            "fromPlaceId": "pl19",
+            "toPlaceId": "pl26",
+            "via": [
+              [
+                138.77,
+                35.499
+              ]
+            ],
+            "path": {
+              "source": "straight",
+              "coords": [
+                [
+                  138.7576,
+                  35.5086
+                ],
+                [
+                  138.77,
+                  35.499
+                ],
+                [
+                  138.804,
+                  35.496
+                ]
+              ],
+              "inputHash": "e91eee22"
+            },
+            "distanceM": 4644.999374605179,
+            "durationS": 900,
+            "label": "Fujikyu Line",
+            "note": "15 min"
+          }
+        },
+        {
+          "type": "place",
+          "place": {
+            "id": "pl26",
+            "kind": "station",
+            "name": "Shimoyoshida Station",
+            "coord": [
+              138.804,
+              35.496
+            ],
+            "photoIds": [],
+            "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Shimoyoshida%20Station",
+            "description": "Small local station. The pagoda path starts 5 minutes away."
+          }
+        },
+        {
+          "type": "leg",
+          "leg": {
+            "id": "lg32",
+            "mode": "walk",
+            "fromPlaceId": "pl26",
+            "toPlaceId": "pl28",
+            "via": [
+              [
+                138.802,
+                35.4975
+              ]
+            ],
+            "path": {
+              "source": "straight",
+              "coords": [
+                [
+                  138.804,
+                  35.496
+                ],
+                [
+                  138.802,
+                  35.4975
+                ],
+                [
+                  138.8,
+                  35.499
+                ]
+              ],
+              "inputHash": "53938d24"
+            },
+            "distanceM": 492.34697051851435
+          }
+        },
+        {
+          "type": "place",
+          "place": {
+            "id": "pl28",
+            "kind": "shrine",
+            "name": "Arakura Sengen Shrine",
+            "coord": [
+              138.8,
+              35.499
+            ],
+            "photoIds": [],
+            "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Arakura%20Sengen%20Shrine",
+            "description": "Quiet shrine at the foot of the steps."
+          }
+        },
+        {
+          "type": "leg",
+          "leg": {
+            "id": "lg33",
+            "mode": "hike",
+            "fromPlaceId": "pl28",
+            "toPlaceId": "pl27",
+            "via": [
+              [
+                138.8003,
+                35.5
+              ]
+            ],
+            "path": {
+              "source": "straight",
+              "coords": [
+                [
+                  138.8,
+                  35.499,
+                  800
+                ],
+                [
+                  138.800025,
+                  35.49908333333334,
+                  812
+                ],
+                [
+                  138.80005,
+                  35.49916666666667,
+                  823
+                ],
+                [
+                  138.800075,
+                  35.49925,
+                  830
+                ],
+                [
+                  138.80010000000001,
+                  35.49933333333333,
+                  834
+                ],
+                [
+                  138.800125,
+                  35.49941666666667,
+                  838
+                ],
+                [
+                  138.80015,
+                  35.4995,
+                  844
+                ],
+                [
+                  138.800175,
+                  35.499583333333334,
+                  853
+                ],
+                [
+                  138.8002,
+                  35.49966666666667,
+                  865
+                ],
+                [
+                  138.800225,
+                  35.49975,
+                  878
+                ],
+                [
+                  138.80025,
+                  35.499833333333335,
+                  889
+                ],
+                [
+                  138.800275,
+                  35.499916666666664,
+                  897
+                ],
+                [
+                  138.8003,
+                  35.5,
+                  902
+                ],
+                [
+                  138.80035833333332,
+                  35.50010833333333,
+                  906
+                ],
+                [
+                  138.80041666666665,
+                  35.50021666666667,
+                  911
+                ],
+                [
+                  138.800475,
+                  35.500325000000004,
+                  919
+                ],
+                [
+                  138.80053333333333,
+                  35.50043333333333,
+                  930
+                ],
+                [
+                  138.80059166666666,
+                  35.50054166666666,
+                  941
+                ],
+                [
+                  138.80065,
+                  35.50065,
+                  942
+                ],
+                [
+                  138.80070833333332,
+                  35.50075833333334,
+                  942
+                ],
+                [
+                  138.80076666666665,
+                  35.50086666666667,
+                  938
+                ],
+                [
+                  138.80082499999997,
+                  35.500975,
+                  932
+                ],
+                [
+                  138.80088333333333,
+                  35.501083333333334,
+                  926
+                ],
+                [
+                  138.80094166666666,
+                  35.50119166666667,
+                  922
+                ],
+                [
+                  138.801,
+                  35.5013,
+                  921
+                ]
+              ],
+              "inputHash": "39f35a46"
+            },
+            "distanceM": 272.2962589170266,
+            "durationS": 1951,
+            "ascentM": 141,
+            "descentM": 19,
+            "label": "398 steps to the pagoda"
+          }
+        },
+        {
+          "type": "place",
+          "place": {
+            "id": "pl27",
+            "kind": "viewpoint",
+            "name": "Chureito Pagoda",
+            "coord": [
+              138.801,
+              35.5013
+            ],
+            "photoIds": [],
+            "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Chureito%20Pagoda",
+            "highlight": "Iconic view",
+            "description": "A 400-step climb ends at the classic postcard: five-storey pagoda, cherry blossom (in April) and Mount Fuji behind. Go early to avoid crowds."
+          }
+        },
+        {
+          "type": "leg",
+          "leg": {
+            "id": "lg34",
+            "mode": "car",
+            "fromPlaceId": "pl27",
+            "toPlaceId": "pl29",
+            "via": [
+              [
+                138.78,
+                35.51
+              ]
+            ],
+            "path": {
+              "source": "straight",
+              "coords": [
+                [
+                  138.801,
+                  35.5013
+                ],
+                [
+                  138.78,
+                  35.51
+                ],
+                [
+                  138.7475,
+                  35.5208
+                ]
+              ],
+              "inputHash": "b7fd3ab0"
+            },
+            "distanceM": 5310.125554033188,
+            "durationS": 1200,
+            "label": "Private taxi"
+          }
+        },
+        {
+          "type": "place",
+          "place": {
+            "id": "pl29",
+            "kind": "viewpoint",
+            "name": "Oishi Park",
+            "coord": [
+              138.7475,
+              35.5208
+            ],
+            "photoIds": [],
+            "googleMapsUrl": "https://www.google.com/maps/search/?api=1&query=Oishi%20Park",
+            "highlight": "Lakeshore gardens",
+            "description": "Flower fields with the most open view of Fuji from the north shore."
+          }
+        }
+      ]
+    }
+  ],
+  "updatedAt": "2026-12-17T13:12:30.063Z"
+}

@@ -1,0 +1,20 @@
+{
+  "name": "trip-map-studio",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.9.0",
+  "scripts": {
+    "dev:viewer": "pnpm --filter @tms/viewer dev",
+    "build:viewer": "pnpm --filter @tms/viewer build",
+    "dev:server": "pnpm --filter @tms/server dev",
+    "dev:editor": "pnpm --filter @tms/editor dev",
+    "dev:desktop": "pnpm --filter @tms/desktop dev",
+    "test": "vitest run",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.16",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}

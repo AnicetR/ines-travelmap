@@ -1,0 +1,96 @@
+import { z } from 'zod'
+
+export const IdSchema = z.string().min(1)
+export const LngLatSchema = z.tuple([z.number(), z.number()])
+export const CoordSchema = z.union([
+  z.tuple([z.number(), z.number()]),
+  z.tuple([z.number(), z.number(), z.number()])
+])
+
+export const PLACE_KINDS = [
+  'lodging', 'restaurant', 'cafe', 'viewpoint', 'checkpoint',
+  'station', 'activity', 'onsen', 'shrine', 'shop', 'custom'
+] as const
+export const PlaceKindSchema = z.enum(PLACE_KINDS)
+
+export const LEG_MODES = [
+  'hike', 'walk', 'car', 'taxi', 'train', 'bus', 'ferry', 'cablecar', 'flight'
+] as const
+export const LegModeSchema = z.enum(LEG_MODES)
+
+export const PlaceSchema = z.object({
+  id: IdSchema,
+  kind: PlaceKindSchema,
+  name: z.string(),
+  coord: LngLatSchema,
+  address: z.string().optional(),
+  description: z.string().optional(),
+  highlight: z.string().optional(),
+  photoIds: z.array(IdSchema).default([]),
+  website: z.string().optional(),
+  phone: z.string().optional(),
+  googleMapsUrl: z.string().optional(),
+  osmRef: z.string().optional()
+})
+
+export const LegPathSchema = z.object({
+  source: z.enum(['routed', 'gpx', 'drawn', 'straight']),
+  coords: z.array(CoordSchema),
+  inputHash: z.string()
+})
+
+export const LegSchema = z.object({
+  id: IdSchema,
+  mode: LegModeSchema,
+  fromPlaceId: IdSchema,
+  toPlaceId: IdSchema,
+  via: z.array(LngLatSchema).default([]),
+  label: z.string().optional(),
+  note: z.string().optional(),
+  path: LegPathSchema,
+  distanceM: z.number(),
+  durationS: z.number().optional(),
+  ascentM: z.number().optional(),
+  descentM: z.number().optional(),
+  distanceLabel: z.string().optional()
+})
+
+export const DayItemSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('place'), place: PlaceSchema }),
+  z.object({ type: z.literal('leg'), leg: LegSchema })
+])
+
+export const DaySchema = z.object({
+  id: IdSchema,
+  title: z.string(),
+  date: z.string().optional(),
+  summary: z.string().default(''),
+  coverPhotoId: IdSchema.optional(),
+  items: z.array(DayItemSchema).default([])
+})
+
+export const TripSchema = z.object({
+  id: IdSchema,
+  slug: z.string(),
+  title: z.string(),
+  intro: z.string().default(''),
+  heroPhotoId: IdSchema.optional(),
+  cta: z.object({ label: z.string(), url: z.string() }).optional(),
+  days: z.array(DaySchema).default([]),
+  password: z.string().optional(),
+  updatedAt: z.string()
+})
+
+export type ID = string
+export type LngLat = z.infer<typeof LngLatSchema>
+export type Coord = z.infer<typeof CoordSchema>
+export type PlaceKind = z.infer<typeof PlaceKindSchema>
+export type LegMode = z.infer<typeof LegModeSchema>
+export type Place = z.infer<typeof PlaceSchema>
+export type Leg = z.infer<typeof LegSchema>
+export type DayItem = z.infer<typeof DayItemSchema>
+export type Day = z.infer<typeof DaySchema>
+export type Trip = z.infer<typeof TripSchema>
+
+/** Photo ids resolve to a relative url; the exporter writes files with this naming. */
+export type PhotoResolver = (id: string) => string

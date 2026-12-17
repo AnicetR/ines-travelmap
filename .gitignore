@@ -8,3 +8,4 @@ exports
 # first-run seed with a real trip and settings: bundled into local builds, not committed
 apps/server/seed
 apps/desktop/release
+apps/desktop/native

@@ -34,6 +34,14 @@ function seedDir(): string {
   return resolve(here, '../../../server/seed')
 }
 
+/** Electron's own better-sqlite3 build (see scripts/prepare-native.mjs); node_modules keeps the Node build for tests. */
+function sqliteBinding(): string {
+  const packaged = join(process.resourcesPath ?? '', 'native/better_sqlite3.node')
+  const file = app.isPackaged && existsSync(packaged) ? packaged : resolve(here, '../../native/better_sqlite3.node')
+  if (!existsSync(file)) throw new Error('The Electron build of better-sqlite3 is missing. Run: pnpm --filter @tms/desktop prepare:native')
+  return file
+}
+
 let port = 0
 async function createWindow() {
   const editorUrl = process.env.TMS_EDITOR_URL
@@ -50,11 +58,16 @@ async function createWindow() {
   await win.loadURL(editorUrl ?? `http://127.0.0.1:${port}/`)
 }
 
+process.on('unhandledRejection', (e) => {
+  dialog.showErrorBox('Trip Map Studio could not start', e instanceof Error ? e.message : String(e))
+  app.exit(1)
+})
+
 app.whenReady().then(async () => {
   const dataDir = join(app.getPath('userData'), 'data')
   const srv = await startServer({
     dataDir, token, port: 0, secrets,
-    viewerDist: assetDir('viewer'), editorDist: assetDir('editor'), seedDir: seedDir(),
+    viewerDist: assetDir('viewer'), editorDist: assetDir('editor'), seedDir: seedDir(), sqliteBinding: sqliteBinding(),
     corsOrigins: process.env.TMS_EDITOR_URL ? [process.env.TMS_EDITOR_URL] : []
   })
   port = srv.port

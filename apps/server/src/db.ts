@@ -23,9 +23,14 @@ export const settingsTable = sqliteTable('settings', {
   value: text('value').notNull()
 })
 
-export function openDb(dataDir: string) {
+/**
+ * `nativeBinding` points at a better_sqlite3.node built for the runtime in use. Electron needs its own build
+ * (a different Node ABI than the one in node_modules, which tests and the dev server use), so the desktop app
+ * passes its copy instead of rebuilding the shared one.
+ */
+export function openDb(dataDir: string, o: { nativeBinding?: string } = {}) {
   mkdirSync(dataDir, { recursive: true })
-  const sqlite = new Database(join(dataDir, 'studio.db'))
+  const sqlite = new Database(join(dataDir, 'studio.db'), o.nativeBinding ? { nativeBinding: o.nativeBinding } : {})
   sqlite.pragma('journal_mode = WAL')
   sqlite.exec(`
     CREATE TABLE IF NOT EXISTS trips (id TEXT PRIMARY KEY, slug TEXT NOT NULL, title TEXT NOT NULL, json TEXT NOT NULL, updated_at TEXT NOT NULL);

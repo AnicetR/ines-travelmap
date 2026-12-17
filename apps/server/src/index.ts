@@ -25,11 +25,13 @@ export interface StartOptions {
   corsOrigins?: string[]
   /** Folder with seed.json (and photos/) applied once, the first time this data folder is used. */
   seedDir?: string
+  /** Path to a better_sqlite3.node built for this runtime (Electron). Default: the one in node_modules. */
+  sqliteBinding?: string
 }
 
 /** Starts the server on 127.0.0.1. port 0 → random free port. */
 export function startServer(o: StartOptions): Promise<{ port: number; close: () => void }> {
-  const db = openDb(o.dataDir)
+  const db = openDb(o.dataDir, { nativeBinding: o.sqliteBinding })
   if (o.seedDir) {
     try {
       const r = applySeed(db, o.seedDir, join(o.dataDir, 'photos'))

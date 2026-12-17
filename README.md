@@ -14,11 +14,9 @@ pnpm dev:editor          # http://localhost:5173
 
 # As the desktop app
 pnpm --filter @tms/editor build
-pnpm --filter @tms/desktop rebuild:native   # builds better-sqlite3 for Electron
-pnpm dev:desktop
-pnpm rebuild better-sqlite3                 # back to Node's build before running tests
+pnpm dev:desktop         # fetches Electron's better-sqlite3 into apps/desktop/native on the first run
 
-pnpm test                # vitest
+pnpm test                # vitest (Node's better-sqlite3 build stays in node_modules; Electron uses its own copy)
 ```
 
 Search covers more than hotels: train and tram stations, bus stops and terminals, ports and ferry terminals, cable cars, airports, taxi stands, car and bike rental, trailheads, restaurants, viewpoints, onsen, shrines, attractions, shops, ATMs, pharmacies, toilets and tourist information. The list lives in `packages/shared/src/place-types.ts` and drives the Nearby tab, the type filter next to the search box, the pins and the MCP tools. Searching by name within a type goes through Overpass, around the map centre.

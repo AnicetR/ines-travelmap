@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import maplibregl from 'maplibre-gl'
 import {
-  BASE_STYLE_URL, addLegLayers, applyDayOpacity, bbox, dayPoints, kindColors, pathMidpoint, pinSvg, setLegData,
+  BASE_STYLE_URL, isLodging, addLegLayers, applyDayOpacity, bbox, dayPoints, kindColors, pathMidpoint, pinSvg, setLegData,
   type Coord, type LngLat, type Place
 } from '@tms/shared'
 import { useStudio } from '../store'
@@ -34,7 +34,7 @@ function syncPins() {
     const p = s.placeMap.get(id)!
     seen.add(id)
     const inActive = act === null || s.trip.days[act].items.some((it) => it.type === 'place' && it.place.id === id)
-    const html = pinSvg(p.kind, { label: p.kind === 'lodging' ? String(di + 1) : undefined, dim: !inActive, selected: s.selection.kind === 'place' && s.selection.id === id })
+    const html = pinSvg(p.kind, { label: isLodging(p.kind) ? String(di + 1) : undefined, dim: !inActive, selected: s.selection.kind === 'place' && s.selection.id === id })
     let rec = pins.get(id)
     if (!rec) {
       const node = document.createElement('div')

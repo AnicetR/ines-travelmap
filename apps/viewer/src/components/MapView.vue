@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import maplibregl from 'maplibre-gl'
 import {
-  BASE_STYLE_URL, addLegLayers, applyDayOpacity, bbox, dayPoints, legStyles, modeEmoji, pathMidpoint, pinSvg,
+  BASE_STYLE_URL, isLodging, addLegLayers, applyDayOpacity, bbox, dayPoints, legStyles, modeIcon, pathMidpoint, pinSvg,
   type Coord, type Leg, type LngLat, type Place, type Trip
 } from '@tms/shared'
 import { state, placeIndex } from '../state'
@@ -28,7 +28,7 @@ function refreshPins() {
   for (const p of pins) {
     p.node.innerHTML = pinHtml(p, state.activeDay, sel)
     p.node.classList.toggle('sel', p.place.id === sel)
-    p.marker.getElement().style.zIndex = p.place.id === sel ? '5' : p.place.kind === 'lodging' ? '3' : '2'
+    p.marker.getElement().style.zIndex = p.place.id === sel ? '5' : isLodging(p.place.kind) ? '3' : '2'
   }
   for (const m of iconMarkers) {
     m.node.style.opacity = state.activeDay === null || state.activeDay === m.day ? '1' : '0.2'
@@ -96,7 +96,8 @@ function setup() {
         if (!mid) continue
         const node = document.createElement('button')
         node.className = 'mode-icon'
-        node.textContent = modeEmoji[it.leg.mode]
+        node.innerHTML = modeIcon(it.leg.mode, 16)
+        node.style.color = legStyles[it.leg.mode].color
         node.style.borderColor = legStyles[it.leg.mode].color
         node.addEventListener('click', (ev) => { ev.stopPropagation(); emit('selectLeg', it.leg) })
         const marker = new maplibregl.Marker({ element: node }).setLngLat(mid).addTo(m)
@@ -125,7 +126,7 @@ function setup() {
       holder.appendChild(node)
       const ref: PinRef = {
         place: it.place, days: new Set([di]), node,
-        label: it.place.kind === 'lodging' ? String(di + 1) : undefined,
+        label: isLodging(it.place.kind) ? String(di + 1) : undefined,
         marker: new maplibregl.Marker({ element: holder, anchor: 'bottom' }).setLngLat(it.place.coord).addTo(map!)
       }
       holder.addEventListener('click', (ev) => { ev.stopPropagation(); emit('selectPlace', it.place) })

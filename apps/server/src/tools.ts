@@ -284,7 +284,7 @@ export const tools: Tool[] = [
 
   tool({
     name: 'add_leg',
-    description: 'Connect two places of a day with a leg (hike, walk, car, taxi, train, bus, ferry, cablecar, flight). geometry "route" follows real roads/trails/rails using the app\'s free routers (OSRM, Valhalla, Overpass; one request every 1.5 s, so it can take a few seconds); "straight" draws a straight line; "custom" uses the path coordinates you supply in coords (like importing a GPX track), kept exactly as given. Hike and walk legs get elevation, ascent, descent and a DIN 33466 time.',
+    description: 'Connect two places of a day with a leg (hike, walk, bike, car, taxi, train, bus, ferry, cablecar, flight). geometry "route" follows real roads/trails/rails using the app\'s free routers (OSRM, Valhalla, Overpass; one request every 1.5 s, so it can take a few seconds); "straight" draws a straight line; "custom" uses the path coordinates you supply in coords (like importing a GPX track), kept exactly as given. Hike and walk legs get elevation, ascent, descent and a DIN 33466 time.',
     input: z.object({
       tripId: TripId, dayId: DayId, fromPlaceId: z.string(), toPlaceId: z.string(), mode: LegModeSchema,
       geometry: z.enum(['route', 'straight', 'custom']).default('route'),

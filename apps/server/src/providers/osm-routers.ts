@@ -11,7 +11,7 @@ export interface RawRoute {
 
 /** OSRM on routing.openstreetmap.de: car, bike and foot profiles, no key. */
 export async function osrmRoute(
-  baseUrl: string, profile: 'car' | 'foot', points: LngLat[], throttle: Throttle = fossgisThrottle
+  baseUrl: string, profile: 'car' | 'bike' | 'foot', points: LngLat[], throttle: Throttle = fossgisThrottle
 ): Promise<RawRoute> {
   const coords = points.map((p) => `${p[0]},${p[1]}`).join(';')
   const url = `${baseUrl.replace(/\/$/, '')}/routed-${profile}/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=false`
@@ -24,7 +24,7 @@ export async function osrmRoute(
 
 /** Valhalla on valhalla1.openstreetmap.de. Pedestrian costing prefers footpaths and can favour hills for hikes. */
 export async function valhallaRoute(
-  baseUrl: string, costing: 'auto' | 'pedestrian', points: LngLat[], opts: { hike?: boolean } = {}, throttle: Throttle = fossgisThrottle
+  baseUrl: string, costing: 'auto' | 'bicycle' | 'pedestrian', points: LngLat[], opts: { hike?: boolean } = {}, throttle: Throttle = fossgisThrottle
 ): Promise<RawRoute> {
   const body = {
     // via points are "through" so they shape the path without splitting it into separate legs

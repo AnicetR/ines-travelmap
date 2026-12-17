@@ -23,8 +23,8 @@ export class RoutingError extends Error {}
 
 export type Provider = 'osrm' | 'valhalla' | 'geoapify' | 'ors' | 'overpass'
 
-const GEOAPIFY_MODE: Partial<Record<LegMode, string>> = { car: 'drive', taxi: 'drive', bus: 'bus', walk: 'walk', hike: 'hike' }
-const ORS_PROFILE: Partial<Record<LegMode, string>> = { car: 'driving-car', taxi: 'driving-car', bus: 'driving-car', walk: 'foot-walking', hike: 'foot-hiking' }
+const GEOAPIFY_MODE: Partial<Record<LegMode, string>> = { car: 'drive', taxi: 'drive', bus: 'bus', walk: 'walk', hike: 'hike', bike: 'bicycle' }
+const ORS_PROFILE: Partial<Record<LegMode, string>> = { car: 'driving-car', taxi: 'driving-car', bus: 'driving-car', walk: 'foot-walking', hike: 'foot-hiking', bike: 'cycling-regular' }
 
 async function geoapify(key: string, mode: LegMode, points: LngLat[]): Promise<RouteResult> {
   const wp = points.map((p) => `${p[1]},${p[0]}`).join('|')
@@ -67,10 +67,11 @@ function pick(mode: LegMode, s: Settings): Provider {
 
 const ROAD: LegMode[] = ['car', 'taxi', 'bus']
 const FOOT: LegMode[] = ['walk', 'hike']
+const BIKE: LegMode[] = ['bike']
 
 /** Free providers that can route this mode, with the key-needing ones last. */
 function supports(p: Provider, mode: LegMode): boolean {
-  if (p === 'osrm' || p === 'valhalla' || p === 'geoapify' || p === 'ors') return ROAD.includes(mode) || FOOT.includes(mode)
+  if (p === 'osrm' || p === 'valhalla' || p === 'geoapify' || p === 'ors') return ROAD.includes(mode) || FOOT.includes(mode) || BIKE.includes(mode)
   return false
 }
 
@@ -81,8 +82,8 @@ async function viaProvider(mode: LegMode, points: LngLat[], s: Settings): Promis
   for (const p of order) {
     try {
       let raw: { coords: Coord[]; distanceM: number; durationS?: number }
-      if (p === 'osrm') raw = await osrmRoute(s.osrmUrl, ROAD.includes(mode) ? 'car' : 'foot', points)
-      else if (p === 'valhalla') raw = await valhallaRoute(s.valhallaUrl, ROAD.includes(mode) ? 'auto' : 'pedestrian', points, { hike: mode === 'hike' })
+      if (p === 'osrm') raw = await osrmRoute(s.osrmUrl, ROAD.includes(mode) ? 'car' : BIKE.includes(mode) ? 'bike' : 'foot', points)
+      else if (p === 'valhalla') raw = await valhallaRoute(s.valhallaUrl, ROAD.includes(mode) ? 'auto' : BIKE.includes(mode) ? 'bicycle' : 'pedestrian', points, { hike: mode === 'hike' })
       else if (p === 'geoapify') { if (!s.geoapifyKey) continue; raw = await geoapify(s.geoapifyKey, mode, points) }
       else { if (!s.orsKey) continue; raw = await ors(s.orsKey, mode, points) }
       return { source: 'routed', provider: p, ...raw }

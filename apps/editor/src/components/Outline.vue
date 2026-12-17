@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { LEG_MODES, PLACE_GROUP_LABELS, PLACE_TYPES, kindColors, legStyles, modeEmoji, formatDistance, type Place, type PlaceGroup, type PlaceKind } from '@tms/shared'
+import { LEG_MODES, PLACE_GROUP_LABELS, PLACE_TYPES, kindColors, legStyles, modeIcon, formatDistance, type Place, type PlaceGroup, type PlaceKind } from '@tms/shared'
 import { api, json } from '../api'
 import { useStudio } from '../store'
 import { useUi } from '../ui'
@@ -141,7 +141,7 @@ function isSel(kind: string, id: string) { return s.selection.kind === kind && (
           </button>
           <button v-else :class="{ on: isSel('leg', it.leg.id) }" @click="pick(d.id, { kind: 'leg', id: it.leg.id })">
             <span class="line" :style="{ borderColor: legStyles[it.leg.mode].color }"></span>
-            <span class="grow">{{ modeEmoji[it.leg.mode] }} {{ it.leg.label || legStyles[it.leg.mode].label }}
+            <span class="grow"><span class="mi" v-html="modeIcon(it.leg.mode, 14)"></span> {{ it.leg.label || legStyles[it.leg.mode].label }}
               <em>{{ formatDistance(it.leg.distanceM) }}<template v-if="it.leg.path.source === 'straight'"> · straight</template></em></span>
           </button>
         </li>
@@ -155,7 +155,7 @@ function isSel(kind: string, id: string) { return s.selection.kind === kind && (
       <h4>Add to “{{ s.activeDay.title }}”</h4>
       <label class="check"><input v-model="s.autoConnect" type="checkbox" /> Connect new places with a</label>
       <select v-model="legMode">
-        <option v-for="m in LEG_MODES" :key="m" :value="m">{{ modeEmoji[m] }} {{ legStyles[m].label }}</option>
+        <option v-for="m in LEG_MODES" :key="m" :value="m">{{ legStyles[m].label }}</option>
       </select>
       <div v-if="dayPlaces.length > 1" class="connect">
         <select v-model="fromId"><option value="">From…</option><option v-for="p in dayPlaces" :key="p.id" :value="p.id">{{ p.name }}</option></select>

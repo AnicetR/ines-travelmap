@@ -64,7 +64,7 @@ export function buildSampleTrip(): Trip {
   const togendai = place('station', 'Togendai Port', [138.9857, 35.2266], { nameLocal: '桃源台港',  description: 'Board the Lake Ashi sightseeing ship here.' })
   const motohakone = place('checkpoint', 'Moto-Hakone Port', [139.0230, 35.1999], { nameLocal: '元箱根港',  description: 'Arrival point across the lake, close to the old cedar avenue.' })
   const cedar = place('viewpoint', 'Old Tokaido Cedar Avenue', [139.0300, 35.2030], { nameLocal: '旧東海道杉並木',  highlight: 'Edo-period road', description: 'Four hundred year old cedars line a stretch of the original Tokaido highway.' })
-  const ryokan = place('lodging', 'Hakone Lakeside Ryokan', [139.0262, 35.2020], {
+  const ryokan = place('ryokan', 'Hakone Lakeside Ryokan', [139.0262, 35.2020], {
     highlight: 'Selected lodging',
     description: 'Traditional ryokan with a private onsen and kaiseki dinner. Rooms face the lake, with Fuji visible on clear evenings.',
     website: 'https://example.com/ryokan', phone: '+81 460 00 0000', address: 'Moto-Hakone, Hakone, Kanagawa'

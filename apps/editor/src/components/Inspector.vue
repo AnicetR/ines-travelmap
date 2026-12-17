@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import {
-  LEG_MODES, PLACE_KINDS, formatDistance, formatDuration, googleMapsUrl, kindLabels, legStyles, modeEmoji,
+  LEG_MODES, PLACE_KINDS, formatDistance, formatDuration, googleMapsUrl, kindLabels, legStyles, modeIcon,
   type LegMode, type PlaceKind
 } from '@tms/shared'
 import { photoSrc, uploadPhoto } from '../api'
@@ -107,10 +107,10 @@ void dayOfSel
 
     <!-- LEG -->
     <template v-else-if="leg">
-      <h3>{{ modeEmoji[leg.mode] }} {{ legStyles[leg.mode].label }}</h3>
+      <h3><span class="mi" v-html="modeIcon(leg.mode, 18)"></span> {{ legStyles[leg.mode].label }}</h3>
       <p class="hint">{{ legFrom?.name }} → {{ legTo?.name }}</p>
       <label>Mode<select :value="leg.mode" @change="s.setLegMode(leg!.id, ($event.target as HTMLSelectElement).value as LegMode)">
-        <option v-for="m in LEG_MODES" :key="m" :value="m">{{ modeEmoji[m] }} {{ legStyles[m].label }}</option></select></label>
+        <option v-for="m in LEG_MODES" :key="m" :value="m">{{ legStyles[m].label }}</option></select></label>
       <label>Label<input v-model="leg.label" placeholder="JR Tokaido Line" /></label>
       <label>Note<input v-model="leg.note" placeholder="Departs 09:12" /></label>
       <div class="stats">

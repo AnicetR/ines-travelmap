@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { dayWalkingLabel, formatDistance, kindColors, legStyles, modeEmoji, type Day } from '@tms/shared'
+import { dayWalkingLabel, formatDistance, kindColors, legStyles, modeIcon, type Day } from '@tms/shared'
 import { photoUrl, state } from '../state'
 import { md } from '../md'
 
@@ -41,7 +41,7 @@ const dateLabel = computed(() => {
           <button @click="emit('select', { type: 'leg', id: it.leg.id })">
             <span class="line" :style="{ borderColor: legStyles[it.leg.mode].color }"></span>
             <span class="t">
-              {{ modeEmoji[it.leg.mode] }} {{ it.leg.label || legStyles[it.leg.mode].label }}
+              <span class="mi" v-html="modeIcon(it.leg.mode, 14)"></span> {{ it.leg.label || legStyles[it.leg.mode].label }}
               <em>· {{ it.leg.distanceLabel || formatDistance(it.leg.distanceM) }}</em>
             </span>
           </button>

@@ -169,3 +169,5 @@ input[hidden] { display: none !important; }
 .chip-group h5 { margin: 10px 0 0; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); font-weight: 600; }
 .chip-group .chips { margin: 6px 0 4px; }
 .search select { width: 100%; margin-top: 6px; border: 1px solid #d9d4c8; background: #fff; border-radius: 8px; padding: 6px 8px; font-size: 12.5px; color: var(--ink); }
+.mi { display: inline-flex; vertical-align: -0.2em; line-height: 0; }
+.mi svg { display: block; }

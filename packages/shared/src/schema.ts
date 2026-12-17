@@ -10,12 +10,12 @@ export const CoordSchema = z.union([
 export const PLACE_KINDS = [
   'lodging', 'restaurant', 'cafe', 'viewpoint', 'checkpoint',
   'station', 'activity', 'onsen', 'shrine', 'shop', 'custom',
-  'busstop', 'port', 'airport', 'cablecar', 'taxi', 'rental', 'trailhead', 'atm', 'medical', 'toilets', 'info'
+  'ryokan', 'busstop', 'port', 'airport', 'cablecar', 'taxi', 'rental', 'trailhead', 'atm', 'medical', 'toilets', 'info'
 ] as const
 export const PlaceKindSchema = z.enum(PLACE_KINDS)
 
 export const LEG_MODES = [
-  'hike', 'walk', 'car', 'taxi', 'train', 'bus', 'ferry', 'cablecar', 'flight'
+  'hike', 'walk', 'bike', 'car', 'taxi', 'train', 'bus', 'ferry', 'cablecar', 'flight'
 ] as const
 export const LegModeSchema = z.enum(LEG_MODES)
 

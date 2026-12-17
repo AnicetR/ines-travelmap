@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { formatDistance, formatDuration, legStyles, modeEmoji, type Leg, type Place, type Coord } from '@tms/shared'
+import { formatDistance, formatDuration, legStyles, modeIcon, type Leg, type Place, type Coord } from '@tms/shared'
 import ElevationChart from './ElevationChart.vue'
 
 const props = defineProps<{ leg: Leg; from?: Place; to?: Place }>()
@@ -15,7 +15,7 @@ const hasElevation = computed(() => props.leg.mode === 'hike' && props.leg.path.
     <button class="close" aria-label="Close" @click="$emit('close')">×</button>
     <div class="body">
       <p class="kind" :style="{ color: style.color }">
-        <span class="emoji">{{ modeEmoji[leg.mode] }}</span>{{ style.label }}
+        <span class="mi" v-html="modeIcon(leg.mode, 16)"></span>{{ style.label }}
       </p>
       <h3>{{ leg.label || `${from?.name ?? ''} → ${to?.name ?? ''}` }}</h3>
       <p v-if="leg.label && from && to" class="meta">{{ from.name }} → {{ to.name }}</p>

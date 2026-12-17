@@ -111,7 +111,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .stats div { background: #f5f3ee; border-radius: 10px; padding: 8px 12px; }
 .stats dt { font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
 .stats dd { margin: 0; font-weight: 600; font-size: 15px; }
-.emoji { font-size: 14px; letter-spacing: 0; }
+.mi { display: inline-flex; vertical-align: -0.2em; line-height: 0; letter-spacing: 0; }
+.mi svg { display: block; }
 .elev { margin: 14px 0 0; }
 .elev svg { width: 100%; height: auto; display: block; }
 .elev figcaption { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-soft); }

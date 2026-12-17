@@ -1,6 +1,7 @@
 export * from './schema'
 export * from './geo'
 export * from './crypto'
+export * from './icons'
 export * from './style'
 export * from './sample'
 export * from './map'

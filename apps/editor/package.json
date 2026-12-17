@@ -1,0 +1,25 @@
+{
+  "name": "@tms/editor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5173",
+    "build": "vite build",
+    "typecheck": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@tms/shared": "workspace:*",
+    "hono": "^4.6.0",
+    "maplibre-gl": "^4.7.1",
+    "nanoid": "^5.0.8",
+    "pinia": "^2.2.4",
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@tms/server": "workspace:*",
+    "@vitejs/plugin-vue": "^5.1.0",
+    "vite": "^5.4.0",
+    "vue-tsc": "^2.1.0"
+  }
+}

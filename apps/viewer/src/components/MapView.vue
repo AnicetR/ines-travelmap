@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import maplibregl from 'maplibre-gl'
 import {
-  bbox, dayPoints, legStyles, LEG_MODES, modeEmoji, pathMidpoint, pinSvg,
+  BASE_STYLE_URL, addLegLayers, applyDayOpacity, bbox, dayPoints, legStyles, modeEmoji, pathMidpoint, pinSvg,
   type Coord, type Leg, type LngLat, type Place, type Trip
 } from '@tms/shared'
 import { state, placeIndex } from '../state'
@@ -17,33 +17,6 @@ let ready = false
 interface PinRef { place: Place; days: Set<number>; label?: string; marker: maplibregl.Marker; node: HTMLDivElement }
 const pins: PinRef[] = []
 const iconMarkers: { marker: maplibregl.Marker; day: number; node: HTMLElement }[] = []
-
-const OPACITY_ALL = 0.9
-const OPACITY_DIM = 0.14
-
-function buildData(trip: Trip) {
-  const features: GeoJSON.Feature[] = []
-  const seen = new Set<string>()
-  trip.days.forEach((d, di) => {
-    for (const it of d.items) {
-      if (it.type !== 'leg' || seen.has(it.leg.id)) continue
-      seen.add(it.leg.id)
-      const coords = it.leg.path.coords.map((c) => [c[0], c[1]])
-      if (coords.length < 2) continue
-      features.push({
-        type: 'Feature',
-        properties: { id: it.leg.id, mode: it.leg.mode, day: di },
-        geometry: { type: 'LineString', coordinates: coords }
-      })
-    }
-  })
-  return { type: 'FeatureCollection', features } as GeoJSON.FeatureCollection
-}
-
-function opacityExpr(active: number | null, base = OPACITY_ALL): maplibregl.ExpressionSpecification | number {
-  if (active === null) return base
-  return ['case', ['==', ['get', 'day'], active], 1, OPACITY_DIM]
-}
 
 function pinHtml(p: PinRef, active: number | null, selectedId?: string) {
   const dim = active !== null && !p.days.has(active)
@@ -64,10 +37,7 @@ function refreshPins() {
 
 function applyOpacity() {
   if (!map || !ready) return
-  for (const mode of LEG_MODES) {
-    if (map.getLayer(`leg-${mode}`)) map.setPaintProperty(`leg-${mode}`, 'line-opacity', opacityExpr(state.activeDay))
-  }
-  map.setPaintProperty('leg-casing', 'line-opacity', opacityExpr(state.activeDay, 0.65))
+  applyDayOpacity(map, state.activeDay)
   refreshPins()
 }
 
@@ -90,7 +60,7 @@ function setup() {
   const trip = props.trip
   map = new maplibregl.Map({
     container: el.value!,
-    style: props.styleUrl ?? 'https://tiles.openfreemap.org/styles/positron',
+    style: props.styleUrl ?? BASE_STYLE_URL,
     attributionControl: false,
     center: [138.9, 35.35],
     zoom: 8,
@@ -105,29 +75,7 @@ function setup() {
 
   map.on('load', () => {
     const m = map!
-    m.addSource('legs', { type: 'geojson', data: buildData(trip) })
-    m.addLayer({
-      id: 'leg-casing', type: 'line', source: 'legs',
-      layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#ffffff', 'line-width': 7, 'line-opacity': 0.65 },
-      filter: ['!', ['in', ['get', 'mode'], ['literal', ['hike', 'walk', 'ferry', 'cablecar', 'flight']]]]
-    })
-    for (const mode of LEG_MODES) {
-      const s = legStyles[mode]
-      m.addLayer({
-        id: `leg-${mode}`, type: 'line', source: 'legs',
-        filter: ['==', ['get', 'mode'], mode],
-        layout: { 'line-cap': s.dash ? 'round' : 'butt', 'line-join': 'round' },
-        paint: {
-          'line-color': s.color, 'line-width': s.width, 'line-opacity': OPACITY_ALL,
-          ...(s.dash ? { 'line-dasharray': s.dash } : {})
-        }
-      })
-    }
-    m.addLayer({
-      id: 'leg-hit', type: 'line', source: 'legs',
-      paint: { 'line-width': 18, 'line-opacity': 0 }
-    })
+    addLegLayers(m, trip)
     m.on('mouseenter', 'leg-hit', () => (m.getCanvas().style.cursor = 'pointer'))
     m.on('mouseleave', 'leg-hit', () => (m.getCanvas().style.cursor = ''))
     m.on('click', 'leg-hit', (e) => {
